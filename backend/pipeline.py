@@ -19,8 +19,13 @@ from backend.intelligence.normalizer import normalize
 from backend.monitoring.profiler import ScanProfiler
 from backend.schemas.contracts import ScanMetrics, ScanReport, ScanRequest
 from backend.storage.database import Database
+from backend.verifier.analyzer import SymbolVerifierAnalyzer
 
 MAX_AUTO_INVESTIGATIONS = 5
+
+# The Verify engine runs alongside the security analyzers so one scan answers
+# both questions: "is this exploitable?" and "does this code even exist?".
+ANALYZERS = (*ALL_ANALYZERS, SymbolVerifierAnalyzer)
 
 
 @dataclass
@@ -72,7 +77,7 @@ def run_scan(request: ScanRequest, db: Database | None = None) -> ScanOutcome:
 
         ctx = ScanContext(root=root, offline_only=request.offline_only, enable_ai=request.enable_ai)
 
-        for analyzer_cls in ALL_ANALYZERS:
+        for analyzer_cls in ANALYZERS:
             analyzer = analyzer_cls()
             try:
                 availability = analyzer.available()
@@ -142,7 +147,7 @@ def run_scan(request: ScanRequest, db: Database | None = None) -> ScanOutcome:
 def scanner_health() -> dict[str, dict]:
     """Availability of every deterministic scanner (no network calls)."""
     health: dict[str, dict] = {}
-    for analyzer_cls in ALL_ANALYZERS:
+    for analyzer_cls in ANALYZERS:
         analyzer = analyzer_cls()
         try:
             status = analyzer.available()

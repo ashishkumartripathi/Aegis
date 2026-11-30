@@ -10,9 +10,11 @@ import {
   Copy,
   Loader2,
   ShieldAlert,
+  Radio,
   Wrench,
   XCircle,
 } from "lucide-react";
+import GuardianStream from "../components/GuardianStream";
 import type { AgentRunState, AgentStepTrace } from "../types/contracts";
 import { PHASE_LABELS } from "../types/contracts";
 
@@ -160,23 +162,44 @@ function StepCard({ step, onOpenRemediation }: { step: AgentStepTrace; onOpenRem
 }
 
 export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
+  const [showGuardian, setShowGuardian] = useState(false);
+  const guardianToggle = (
+    <button
+      type="button"
+      className={showGuardian ? "btn-primary" : "btn-ghost"}
+      onClick={() => setShowGuardian((value) => !value)}
+      aria-pressed={showGuardian}
+      title="Watch external coding agents (Antigravity, Claude Code) in real time"
+    >
+      <Radio className="h-4 w-4" />
+      {showGuardian ? "Hide guardian stream" : "Live guardian stream"}
+    </button>
+  );
+
   if (!run) {
     return (
-      <div className="card p-10 text-center">
-        <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
-          <Bot className="h-6 w-6 text-accent" />
+      <div className="space-y-4">
+        <div className="card p-10 text-center">
+          <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
+            <Bot className="h-6 w-6 text-accent" />
+          </div>
+          <h2 className="text-base font-bold text-heading">No agent run yet</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">
+            Launch the agent from the Security Dashboard. Every decision it makes — tool choice, evidence,
+            next action and permission requests — will be recorded here.
+          </p>
+          <div className="mt-3 flex justify-center">{guardianToggle}</div>
         </div>
-        <h2 className="text-base font-bold text-heading">No agent run yet</h2>
-        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">
-          Launch the agent from the Security Dashboard. Every decision it makes — tool choice, evidence,
-          next action and permission requests — will be recorded here.
-        </p>
+        {showGuardian && <GuardianStream />}
       </div>
     );
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[330px_minmax(0,1fr)]">
+    <div className="space-y-4">
+      {showGuardian && <GuardianStream />}
+
+      <div className="grid gap-4 lg:grid-cols-[330px_minmax(0,1fr)]">
       <aside className="space-y-3">
         <section className="card p-4">
           <header className="mb-3 flex items-center justify-between">
@@ -240,11 +263,14 @@ export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
               Every step answers: what happened, which tool, what evidence, what next, and does it need you.
             </p>
           </div>
-          {run.proposed_patches.some((p) => p.status === "proposed") && (
-            <button type="button" className="btn-ghost" onClick={onOpenRemediation}>
-              <Wrench className="h-4 w-4" /> Open remediation
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {guardianToggle}
+            {run.proposed_patches.some((p) => p.status === "proposed") && (
+              <button type="button" className="btn-ghost" onClick={onOpenRemediation}>
+                <Wrench className="h-4 w-4" /> Open remediation
+              </button>
+            )}
+          </div>
         </header>
 
         {run.steps.map((step) => (
@@ -278,6 +304,7 @@ export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
           </div>
         )}
       </section>
+      </div>
     </div>
   );
 }

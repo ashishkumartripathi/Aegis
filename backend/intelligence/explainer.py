@@ -218,6 +218,24 @@ CATEGORY_EXPLANATIONS: dict[str, Explanation] = {
             "3. Add a regression test that exercises the untrusted-input path."
         ),
     ),
+    # -- Verify pillar (no CWE: these are correctness defects, not weaknesses) --
+    "unverified_api_reference": Explanation(
+        why_it_matters=(
+            "The code imports or calls a name that does not exist in this repository, in the Python standard "
+            "library, or in a declared dependency. Nothing here executed the code: the repository's own AST "
+            "symbol index was compared with the import graph. An invented name is the signature of generated "
+            "code that was never run, and it fails at import time or at the first call - it can also mask a "
+            "missing intent, such as a security check that was supposed to exist."
+        ),
+        remediation=(
+            "1. Pick a name that exists: use one of the closest symbols quoted in the evidence, or define the "
+            "missing function/class before referencing it.\n"
+            "2. If the symbol lives in a third-party package, add that package to requirements.txt or "
+            "pyproject.toml so the dependency is declared and installable.\n"
+            "3. If the module path is wrong, correct it against the real file layout.\n"
+            "4. Re-run `codeguard verify .` after the edit: the import must resolve from a real definition."
+        ),
+    ),
 }
 
 RULE_EXPLANATIONS: dict[str, Explanation] = {
@@ -292,6 +310,11 @@ def explain(finding: RawFinding) -> Explanation:
         base = RULE_EXPLANATIONS[finding.rule_id]
     else:
         base = CATEGORY_EXPLANATIONS.get(finding.category, CATEGORY_EXPLANATIONS["general-security"])
+
+    if finding.pillar == "verify":
+        # A hallucinated symbol is a correctness defect, so quoting a CWE would
+        # imply a weakness classification the evidence does not support.
+        return Explanation(why_it_matters=base.why_it_matters, remediation=base.remediation)
 
     cwe = cwe_info(finding.cwe_id)
     why = f"{base.why_it_matters}\n\nClassification: {cwe.id} - {cwe.name}."

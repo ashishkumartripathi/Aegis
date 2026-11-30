@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Filter, Search, Wrench } from "lucide-react";
 import ExploitabilityBadge from "./ExploitabilityBadge";
-import type { ExploitabilityAssessment, Severity, UnifiedFinding } from "../types/contracts";
-import { SEVERITY_ORDER, SEVERITY_STYLES } from "../types/contracts";
+import type { ExploitabilityAssessment, Pillar, Severity, UnifiedFinding } from "../types/contracts";
+import { PILLAR_STYLES, SEVERITY_ORDER, SEVERITY_STYLES } from "../types/contracts";
 
 interface Props {
   findings: UnifiedFinding[];
@@ -17,6 +17,12 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
   const [query, setQuery] = useState("");
   const [severities, setSeverities] = useState<Set<Severity>>(new Set());
   const [onlyPatched, setOnlyPatched] = useState(false);
+  const [pillar, setPillar] = useState<Pillar | "all">("all");
+
+  const pillarCounts = {
+    protect: findings.filter((f) => f.pillar === "protect").length,
+    verify: findings.filter((f) => f.pillar === "verify").length,
+  };
 
   const toggleSeverity = (severity: Severity) => {
     setSeverities((current) => {
@@ -30,6 +36,7 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return findings.filter((finding) => {
+      if (pillar !== "all" && finding.pillar !== pillar) return false;
       if (severities.size > 0 && !severities.has(finding.severity)) return false;
       if (onlyPatched && !finding.patch_proposal) return false;
       if (!needle) return true;
@@ -41,12 +48,13 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
         finding.evidence.cwe_id ?? "",
         finding.evidence.rule_id,
         finding.description,
+        finding.pillar,
       ]
         .join(" ")
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [findings, query, severities, onlyPatched]);
+  }, [findings, query, severities, onlyPatched, pillar]);
 
   return (
     <section className="card overflow-hidden">
@@ -60,6 +68,35 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
             onChange={(event) => setQuery(event.target.value)}
             aria-label="Search findings"
           />
+        </div>
+
+        <div
+          role="group"
+          aria-label="Filter by pillar"
+          className="flex items-center gap-0.5 rounded-full border border-line bg-surface-alt p-0.5"
+        >
+          {(["all", "protect", "verify"] as const).map((key) => {
+            const active = pillar === key;
+            const count = key === "all" ? findings.length : pillarCounts[key];
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setPillar(key)}
+                aria-pressed={active}
+                title={key === "all" ? "Both pillars" : `${count} ${key} findings`}
+                className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] transition ${
+                  active
+                    ? key === "verify"
+                      ? "bg-[#F58220] text-[#0B2559]"
+                      : "bg-navy text-white"
+                    : "text-muted hover:text-heading"
+                }`}
+              >
+                {key === "all" ? "All" : PILLAR_STYLES[key].label} {count}
+              </button>
+            );
+          })}
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -152,8 +189,12 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
                   <td className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-body">
                     {finding.confidence}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-info-fg">
-                    {finding.source}
+                  <td className="whitespace-nowrap px-3 py-2.5">
+                    <span className={`badge px-1.5 py-0 ${PILLAR_STYLES[finding.pillar].badge}`}>
+                      <span className={`h-1.5 w-1.5 rounded-full ${PILLAR_STYLES[finding.pillar].dot}`} />
+                      {finding.pillar}
+                    </span>
+                    <span className="mt-0.5 block font-mono text-[10px] text-info-fg">{finding.source}</span>
                   </td>
                   {showExploitability && (
                     <td className="whitespace-nowrap px-3 py-2.5">

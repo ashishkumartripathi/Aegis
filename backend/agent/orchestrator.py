@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 from backend.agent import ast_tools
 from backend.agent.evaluator import assess_findings, compute_health_score
 from backend.agent.memory import AgentMemory
-from backend.agent.planner import build_plan
+from backend.agent.planner import VERDICT_RANK, build_plan, rank_patch_candidates
 from backend.agent.policy import PolicyEngine
 from backend.agent.tool_registry import ToolRegistry
 from backend.ingestion.discovery import validate_target_path
@@ -24,15 +24,30 @@ from backend.schemas.contracts import (
     AgentGoalRequest,
     AgentRunState,
     AgentStepTrace,
+    ExploitabilityAssessment,
     InvestigationTask,
     PatchProposal,
     ScanReport,
     Severity,
+    UnifiedFinding,
 )
 from backend.storage.database import Database
 
-PATCH_VERDICTS = {"exploitable", "likely_exploitable"}
 MAX_PATCH_PROPOSALS = 3
+
+# A finding counts as an open risk when it is still in the post-patch scan and
+# either carries real severity or has been shown to be reachable. Low-severity
+# informational notes stay in the scan report without inflating the risk list.
+UNRESOLVED_SEVERITIES = frozenset({Severity.CRITICAL, Severity.HIGH})
+UNRESOLVED_VERDICTS = frozenset({"exploitable", "likely_exploitable"})
+
+SEVERITY_WEIGHT = {
+    Severity.CRITICAL: 5,
+    Severity.HIGH: 4,
+    Severity.MEDIUM: 3,
+    Severity.LOW: 2,
+    Severity.INFO: 1,
+}
 
 
 class StepBudgetExceeded(RuntimeError):
@@ -120,6 +135,93 @@ class AgentOrchestrator:
             status=row["status"],
             validation_summary=row["validation_summary"],
         )
+
+    def _lookup_finding(self, finding_id: str) -> UnifiedFinding | None:
+        stored = self.db.get_finding(finding_id)
+        return stored["finding"] if stored else None
+
+    def _match_against_report(
+        self, finding: UnifiedFinding, report: ScanReport
+    ) -> UnifiedFinding | None:
+        """Find the same weakness in a newer scan.
+
+        ``finding_id`` is a UUID5 over the scan id, so the *same* vulnerability
+        re-scanned gets a new id. Identity therefore has to be the location plus
+        the rule, not the id - otherwise every post-patch finding looks unrelated
+        to the one the human just rejected.
+        """
+        key = (finding.evidence.file_path, finding.category, finding.evidence.rule_id)
+        for candidate in report.findings:
+            candidate_key = (
+                candidate.evidence.file_path,
+                candidate.category,
+                candidate.evidence.rule_id,
+            )
+            if candidate_key == key:
+                return candidate
+        return None
+
+    def _sync_unresolved(self, report: ScanReport | None) -> list[UnifiedFinding]:
+        """Recompute the open-risk set from the repository's *current* state.
+
+        Before this existed the loop only recorded patches a human rejected, so a
+        run that fixed 3 of 12 findings reported zero unresolved risk - the exact
+        opposite of the truth. Now every still-open finding in the post-patch scan
+        is included, ordered by exploitability and severity, and the run carries
+        the findings themselves so the report can explain each one.
+        """
+        assert self.state is not None
+        verdicts = {a.finding_id: a.verdict for a in self.state.assessments}
+        collected: dict[str, UnifiedFinding] = {}
+
+        def add(finding: UnifiedFinding | None) -> None:
+            if finding is not None:
+                collected.setdefault(finding.finding_id, finding)
+
+        if report is not None:
+            for finding in report.findings:
+                verdict = verdicts.get(finding.finding_id)
+                if finding.severity in UNRESOLVED_SEVERITIES or verdict in UNRESOLVED_VERDICTS:
+                    add(finding)
+
+        # Anything a human rejected, or whose fix failed verification, stays open
+        # even when it falls below the severity filter above.
+        open_patch_ids = [
+            patch
+            for patch in self.state.proposed_patches
+            if patch.status in {"rejected", "validation_failed"}
+            or patch.patch_id in self.state.rejected_patch_ids
+        ]
+        for patch in open_patch_ids:
+            original = self._lookup_finding(patch.finding_id)
+            if original is None:
+                continue
+            # Prefer the post-scan instance so ids line up with the assessments.
+            add(self._match_against_report(original, report) if report is not None else original)
+
+        for finding_id in list(self.state.unresolved_finding_ids):
+            if finding_id in collected:
+                continue
+            if report is not None:
+                for candidate in report.findings:
+                    if candidate.finding_id == finding_id:
+                        add(candidate)
+                        break
+                continue
+            add(self._lookup_finding(finding_id))
+
+        ordered = sorted(
+            collected.values(),
+            key=lambda finding: (
+                VERDICT_RANK.get(verdicts.get(finding.finding_id, "uncertain"), 2),
+                -SEVERITY_WEIGHT.get(finding.severity, 0),
+                finding.evidence.file_path,
+                finding.evidence.start_line,
+            ),
+        )
+        self.state.unresolved_findings = ordered
+        self.state.unresolved_finding_ids = [finding.finding_id for finding in ordered]
+        return ordered
 
     def _halt_budget(self, reason: str) -> AgentRunState:
         assert self.state is not None
@@ -268,6 +370,7 @@ class AgentOrchestrator:
             status="completed",
             enforce_budget=False,
         )
+        self._sync_unresolved(None)
         self.state.status = "completed"
         self.state.updated_at = _now()
         self.memory.save(self.state, self.request)
@@ -416,27 +519,22 @@ class AgentOrchestrator:
 
     def _remediate(self, report: ScanReport) -> None:
         assert self.state is not None
-        by_id = {finding.finding_id: finding for finding in report.findings}
+        assessments = {a.finding_id: a for a in self.state.assessments}
         # Keep exactly one step in reserve for the approval gate.
         slots = max(0, self.policy.max_steps - self._step_number - 1)
 
-        # One patch per file: a second diff against the same file would be stale as
-        # soon as the first is applied. Filter by file *before* slicing the budget so
-        # a skipped duplicate cannot waste a slot.
-        unique: list = []
-        seen_files: set[str] = set()
-        for assessment in sorted(
-            self.state.assessments, key=lambda a: a.priority_score, reverse=True
-        ):
-            if assessment.verdict not in PATCH_VERDICTS:
-                continue
-            finding = by_id.get(assessment.finding_id)
-            if finding is None or finding.evidence.file_path in seen_files:
-                continue
-            seen_files.add(finding.evidence.file_path)
-            unique.append(assessment)
-
-        candidates = unique[: min(MAX_PATCH_PROPOSALS, slots)]
+        # Candidates are ranked (exploitable first) and de-duplicated by file
+        # *before* the budget is sliced, so a skipped duplicate cannot burn a slot.
+        # Ranking also admits high-confidence, provably safe rewrites (yaml.load,
+        # md5) that the exploitability pass graded "uncertain".
+        candidates = [
+            finding
+            for finding in rank_patch_candidates(
+                report.findings,
+                self.state.assessments,
+                limit=min(MAX_PATCH_PROPOSALS, slots),
+            )
+        ]
 
         if slots == 0:
             return
@@ -444,18 +542,26 @@ class AgentOrchestrator:
         if not candidates:
             self._add_step(
                 phase="remediate",
-                action="No exploitable finding had a deterministic rewrite available",
+                action="No patchable finding had a deterministic rewrite available",
                 tool=None,
-                rationale="Only confirmed high-risk findings are worth patching automatically.",
+                rationale=(
+                    "A patch is only proposed when a LibCST strategy exists for the rule and the "
+                    "finding is either proven reachable or a provably safe rewrite."
+                ),
                 evidence=["no patch proposals generated"],
                 next_action="Ask the human whether to accept the current risk posture.",
             )
             return
 
-        for assessment in candidates:
-            finding = by_id.get(assessment.finding_id)
-            if finding is None:
-                continue
+        for finding in candidates:
+            assessment = assessments.get(finding.finding_id)
+            if not assessment:
+                assessment = ExploitabilityAssessment(
+                    finding_id=finding.finding_id,
+                    verdict="uncertain",
+                    priority_score=50,
+                    attack_path_summary="Not assessed by the exploitability pass.",
+                )
             result = self.registry.invoke("generate_patch_proposal", finding_id=finding.finding_id)
             if result.data.get("patch"):
                 patch = PatchProposal.model_validate(result.data["patch"])
@@ -517,16 +623,28 @@ class AgentOrchestrator:
 
         self.state.assessments = assess_findings(report, self.registry)
         self.state.current_health_score = compute_health_score(report, self.state.assessments)
+        self.state.post_scan_id = report.scan_id
+
+        # The re-scan is the source of truth for what is still open.
+        unresolved = self._sync_unresolved(report)
 
         applied = [p for p in self.state.proposed_patches if p.status == "applied"]
+        exploitable_open = [
+            finding for finding in unresolved if finding.finding_id in {
+                a.finding_id for a in self.state.assessments if a.verdict == "exploitable"
+            }
+        ]
         evidence = [
             scan.summary,
             f"health {self.state.initial_health_score} -> {self.state.current_health_score}",
             f"{len(self.state.verified_patch_ids)} verified patch(es)",
+            f"{len(unresolved)} finding(s) remain open, {len(exploitable_open)} still exploitable",
         ]
-        for assessment in self.state.assessments:
-            if assessment.verdict == "exploitable" and assessment.finding_id not in self.state.unresolved_finding_ids:
-                evidence.append(f"still exploitable: {assessment.finding_id[:8]}")
+        for finding in unresolved[:4]:
+            evidence.append(
+                f"open: {finding.evidence.file_path}:{finding.evidence.start_line} "
+                f"{finding.severity.value} ({finding.evidence.rule_id})"
+            )
 
         self._add_step(
             phase="verify",
@@ -572,6 +690,26 @@ class AgentOrchestrator:
                 enforce_budget=False,
             )
             task.status = "completed"
+
+        if unresolved:
+            self._add_step(
+                phase="verify",
+                action=f"Record {len(unresolved)} finding(s) as unresolved / accepted risk",
+                tool=None,
+                rationale=(
+                    "A fix for one finding never closes the others. The remaining findings come from "
+                    "the post-patch re-scan, not from an assumption, so the report cannot claim a clean "
+                    "repository while unpatched issues remain."
+                ),
+                evidence=[
+                    f"{finding.severity.value} {finding.evidence.rule_id} "
+                    f"{finding.evidence.file_path}:{finding.evidence.start_line} - {finding.title}"
+                    for finding in unresolved[:6]
+                ],
+                next_action="Surface these in the Security Report with guidance per finding.",
+                status="completed",
+                enforce_budget=False,
+            )
 
         if applied:
             self._add_step(

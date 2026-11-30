@@ -23,7 +23,7 @@ from backend.schemas.contracts import (
 )
 
 DEFAULT_DB_FILENAME = "codeguard.db"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def default_db_path() -> Path:
@@ -123,6 +123,41 @@ CREATE TABLE IF NOT EXISTS agent_steps (
     FOREIGN KEY (run_id) REFERENCES agent_runs (run_id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_agent_steps_run ON agent_steps (run_id, step_number);
+
+-- Improve engine: human-verified feedback only ------------------------------
+CREATE TABLE IF NOT EXISTS verified_feedback (
+    feedback_id TEXT PRIMARY KEY,
+    finding_id TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    pillar TEXT NOT NULL,
+    category TEXT NOT NULL,
+    rule_id TEXT NOT NULL,
+    features_json TEXT NOT NULL DEFAULT '{}',
+    verdict TEXT NOT NULL,
+    developer_note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_fingerprint ON verified_feedback (fingerprint);
+CREATE INDEX IF NOT EXISTS idx_feedback_finding ON verified_feedback (finding_id);
+CREATE INDEX IF NOT EXISTS idx_feedback_verdict ON verified_feedback (pillar, verdict);
+
+-- Guardian: side-by-side coding-agent decisions ------------------------------
+CREATE TABLE IF NOT EXISTS guardian_events (
+    event_id TEXT PRIMARY KEY,
+    session_id TEXT,
+    agent TEXT NOT NULL,
+    hook TEXT NOT NULL,
+    tool_name TEXT NOT NULL,
+    target_file TEXT,
+    decision TEXT NOT NULL,
+    risk_level TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    evidence_json TEXT NOT NULL DEFAULT '[]',
+    findings_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_guardian_created ON guardian_events (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_guardian_decision ON guardian_events (decision);
 """
 
 
@@ -490,6 +525,142 @@ class Database:
                 self.update_finding(
                     finding.model_copy(update={"patch_proposal": proposal}), scan_id=stored["scan_id"]
                 )
+
+    # -- verified feedback (Improve engine) --------------------------------
+    def save_feedback(self, feedback) -> None:
+        """Insert or update one developer verdict, keyed by ``feedback_id``."""
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO verified_feedback (feedback_id, finding_id, fingerprint, pillar, category,
+                                               rule_id, features_json, verdict, developer_note, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(feedback_id) DO UPDATE SET
+                    verdict = excluded.verdict,
+                    features_json = excluded.features_json,
+                    developer_note = excluded.developer_note,
+                    created_at = excluded.created_at
+                """,
+                (
+                    feedback.feedback_id,
+                    feedback.finding_id,
+                    feedback.fingerprint,
+                    feedback.pillar,
+                    feedback.category,
+                    feedback.rule_id,
+                    json.dumps(feedback.features, sort_keys=True),
+                    feedback.verdict,
+                    feedback.developer_note[:2000],
+                    feedback.created_at.isoformat(),
+                ),
+            )
+
+    def feedback_rows(
+        self,
+        *,
+        fingerprint: str | None = None,
+        pillar: str | None = None,
+        limit: int = 500,
+    ) -> list[dict]:
+        query = "SELECT * FROM verified_feedback WHERE 1 = 1"
+        params: list[object] = []
+        if fingerprint is not None:
+            query += " AND fingerprint = ?"
+            params.append(fingerprint)
+        if pillar is not None:
+            query += " AND pillar = ?"
+            params.append(pillar)
+        query += " ORDER BY created_at DESC LIMIT ?"
+        params.append(max(1, min(int(limit), 5000)))
+        with self.connect() as connection:
+            rows = connection.execute(query, tuple(params)).fetchall()
+        results: list[dict] = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["features"] = json.loads(item.pop("features_json") or "{}")
+            except json.JSONDecodeError:
+                item["features"] = {}
+            results.append(item)
+        return results
+
+    def feedback_stats(self) -> dict:
+        with self.connect() as connection:
+            row = connection.execute(
+                """
+                SELECT COUNT(*) AS total,
+                       SUM(CASE WHEN verdict = 'confirmed_vulnerability' THEN 1 ELSE 0 END) AS confirmed_vulnerability,
+                       SUM(CASE WHEN verdict = 'confirmed_hallucination' THEN 1 ELSE 0 END) AS confirmed_hallucination,
+                       SUM(CASE WHEN verdict = 'false_positive' THEN 1 ELSE 0 END) AS false_positive,
+                       SUM(CASE WHEN verdict = 'accepted_risk' THEN 1 ELSE 0 END) AS accepted_risk,
+                       SUM(CASE WHEN pillar = 'protect' THEN 1 ELSE 0 END) AS protect,
+                       SUM(CASE WHEN pillar = 'verify' THEN 1 ELSE 0 END) AS verify,
+                       COUNT(DISTINCT fingerprint) AS distinct_fingerprints,
+                       MAX(created_at) AS last_recorded_at
+                FROM verified_feedback
+                """
+            ).fetchone()
+        stats = {key: row[key] for key in row.keys()} if row is not None else {}
+        for key in (
+            "total",
+            "confirmed_vulnerability",
+            "confirmed_hallucination",
+            "false_positive",
+            "accepted_risk",
+            "protect",
+            "verify",
+            "distinct_fingerprints",
+        ):
+            stats[key] = int(stats.get(key) or 0)
+        last = stats.get("last_recorded_at")
+        stats["last_recorded_at"] = last
+        return stats
+
+    # -- guardian events ---------------------------------------------------
+    def save_guardian_event(self, event) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO guardian_events (event_id, session_id, agent, hook, tool_name, target_file,
+                                             decision, risk_level, reason, evidence_json, findings_count, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(event_id) DO NOTHING
+                """,
+                (
+                    event.event_id,
+                    event.session_id,
+                    event.agent,
+                    event.hook,
+                    event.tool_name,
+                    event.target_file,
+                    event.decision,
+                    event.risk_level,
+                    event.reason[:2000],
+                    json.dumps(event.evidence),
+                    int(event.findings_count),
+                    event.created_at.isoformat(),
+                ),
+            )
+
+    def list_guardian_events(self, limit: int = 50, decision: str | None = None) -> list[dict]:
+        query = "SELECT * FROM guardian_events"
+        params: list[object] = []
+        if decision:
+            query += " WHERE decision = ?"
+            params.append(decision)
+        query += " ORDER BY created_at DESC, rowid DESC LIMIT ?"
+        params.append(max(1, min(int(limit), 500)))
+        with self.connect() as connection:
+            rows = connection.execute(query, tuple(params)).fetchall()
+        events: list[dict] = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["evidence"] = json.loads(item.pop("evidence_json") or "[]")
+            except json.JSONDecodeError:
+                item["evidence"] = []
+            events.append(item)
+        return events
 
     # -- validation logs ---------------------------------------------------
     def log_validation(self, patch_id: str, stage: str, ok: bool, detail: str = "") -> None:

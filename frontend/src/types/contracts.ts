@@ -5,7 +5,13 @@
 
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export type Confidence = "high" | "medium" | "low";
-export type ScannerSource = "bandit" | "gitleaks" | "pip-audit" | "custom-ast";
+export type ScannerSource = "bandit" | "gitleaks" | "pip-audit" | "custom-ast" | "symbol-verifier";
+export type Pillar = "protect" | "verify";
+export type FeedbackVerdict =
+  | "confirmed_vulnerability"
+  | "confirmed_hallucination"
+  | "false_positive"
+  | "accepted_risk";
 
 export type AIStatus = "not_requested" | "completed" | "blocked_offline" | "failed";
 export type PatchStatus =
@@ -57,6 +63,8 @@ export interface UnifiedFinding {
   evidence: Evidence;
   ai_investigation: AIInvestigation;
   patch_proposal: PatchProposal | null;
+  /** protect = security weakness, verify = repository-grounded correctness defect. */
+  pillar: Pillar;
 }
 
 export interface ScanMetrics {
@@ -245,6 +253,9 @@ export interface AgentRunState {
   verified_patch_ids: string[];
   rejected_patch_ids: string[];
   unresolved_finding_ids: string[];
+  /** Full detail for every still-open finding, so the report can explain each risk. */
+  unresolved_findings: UnifiedFinding[];
+  post_scan_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -300,3 +311,134 @@ export const PHASE_LABELS: Record<AgentPhase, string> = {
   await_approval: "Approval gate",
   verify: "Verify",
 };
+
+
+// ---------------------------------------------------------------------------
+// Verify + Improve + Guardian (mirrors the Stage 12 Pydantic models)
+// ---------------------------------------------------------------------------
+export interface VerifiedFeedback {
+  feedback_id: string;
+  finding_id: string;
+  fingerprint: string;
+  pillar: Pillar;
+  category: string;
+  rule_id: string;
+  features: Record<string, unknown>;
+  verdict: FeedbackVerdict;
+  developer_note: string;
+  created_at: string;
+}
+
+export interface FeedbackStats {
+  total: number;
+  confirmed_vulnerability: number;
+  confirmed_hallucination: number;
+  false_positive: number;
+  accepted_risk: number;
+  protect: number;
+  verify: number;
+  distinct_fingerprints: number;
+  last_recorded_at: string | null;
+}
+
+export interface ClaimVerification {
+  claim: string;
+  kind: "test_file" | "test_execution" | "file_reference";
+  status: "verified" | "missing" | "unverified";
+  detail: string;
+  evidence_ref: string | null;
+}
+
+export interface VerificationReport {
+  root: string;
+  files_verified: number;
+  duration_ms: number;
+  findings: UnifiedFinding[];
+  claims: ClaimVerification[];
+}
+
+export type GuardianDecisionValue = "allow" | "warn" | "require_approval" | "block";
+export type GuardianRisk = "none" | "low" | "medium" | "high" | "critical";
+
+export interface GuardianDecision {
+  decision: GuardianDecisionValue;
+  risk_level: GuardianRisk;
+  reason: string;
+  evidence: string[];
+  checks: Record<string, string>;
+  latency_ms: number;
+  target_file: string | null;
+}
+
+export interface GuardianEvent {
+  event_id: string;
+  session_id: string | null;
+  agent: string;
+  hook: string;
+  tool_name: string;
+  target_file: string | null;
+  decision: GuardianDecisionValue;
+  risk_level: GuardianRisk;
+  reason: string;
+  evidence: string[];
+  findings_count: number;
+  created_at: string;
+}
+
+export interface GuardianHookResponse {
+  decision: GuardianDecision;
+  event: GuardianEvent | null;
+  findings_summary: string[];
+}
+
+export const PILLAR_STYLES: Record<Pillar, { label: string; badge: string; dot: string }> = {
+  protect: {
+    label: "Protect",
+    badge: "bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/40",
+    dot: "bg-[#2B95D6]",
+  },
+  verify: {
+    label: "Verify",
+    badge:
+      "bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/40",
+    dot: "bg-[#F58220]",
+  },
+};
+
+export const GUARDIAN_STYLES: Record<
+  GuardianDecisionValue,
+  { label: string; badge: string; dot: string }
+> = {
+  allow: {
+    label: "Allowed",
+    badge:
+      "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/40",
+    dot: "bg-emerald-500",
+  },
+  warn: {
+    label: "Warned",
+    badge: "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/40",
+    dot: "bg-[#F59E0B]",
+  },
+  require_approval: {
+    label: "Approval gate",
+    badge:
+      "bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/40",
+    dot: "bg-[#F58220]",
+  },
+  block: {
+    label: "Blocked",
+    badge: "bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40",
+    dot: "bg-[#DC2626]",
+  },
+};
+
+export const FEEDBACK_OPTIONS: { verdict: FeedbackVerdict; label: string; hint: string }[] = [
+  { verdict: "confirmed_vulnerability", label: "Confirm issue", hint: "This is a real, exploitable problem" },
+  {
+    verdict: "confirmed_hallucination",
+    label: "Confirm hallucination",
+    hint: "The referenced symbol/API does not exist",
+  },
+  { verdict: "false_positive", label: "False positive", hint: "The pattern is safe in this context" },
+];

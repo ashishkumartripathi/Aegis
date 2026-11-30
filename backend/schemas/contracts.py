@@ -30,6 +30,19 @@ class ScannerSource(str, Enum):
     GITLEAKS = "gitleaks"
     PIP_AUDIT = "pip-audit"
     CUSTOM_AST = "custom-ast"
+    SYMBOL_VERIFIER = "symbol-verifier"
+
+
+# ``protect`` findings are security weaknesses; ``verify`` findings are
+# repository-grounded correctness problems (invented symbols, unprovable claims).
+Pillar = Literal["protect", "verify"]
+FeedbackVerdict = Literal[
+    "confirmed_vulnerability", "confirmed_hallucination", "false_positive", "accepted_risk"
+]
+GuardianAgent = Literal["antigravity", "claude-code", "codex"]
+GuardianHook = Literal["pre_tool", "post_tool"]
+GuardianDecisionValue = Literal["allow", "warn", "require_approval", "block"]
+GuardianRisk = Literal["none", "low", "medium", "high", "critical"]
 
 
 class Evidence(BaseModel):
@@ -74,6 +87,9 @@ class UnifiedFinding(BaseModel):
     evidence: Evidence
     ai_investigation: AIInvestigation = Field(default_factory=AIInvestigation)
     patch_proposal: PatchProposal | None = None
+    # Defaults to "protect" so every finding persisted before the Verify engine
+    # existed keeps parsing unchanged.
+    pillar: Pillar = "protect"
 
 
 class ScanMetrics(BaseModel):
@@ -202,7 +218,14 @@ class AgentRunState(BaseModel):
     proposed_patches: list[PatchProposal] = Field(default_factory=list)
     verified_patch_ids: list[str] = Field(default_factory=list)
     rejected_patch_ids: list[str] = Field(default_factory=list)
+    # Every finding that is still open at the end of the run: unpatched findings
+    # from the post-patch re-scan plus anything a human rejected. The ids belong
+    # to the latest scan, and ``unresolved_findings`` carries the detail so the
+    # report never needs a second lookup to explain an accepted risk.
     unresolved_finding_ids: list[str] = Field(default_factory=list)
+    unresolved_findings: list[UnifiedFinding] = Field(default_factory=list)
+    # Id of the scan taken *after* patching, so the audit can show current state.
+    post_scan_id: str | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -216,6 +239,124 @@ class AgentRejectRequest(BaseModel):
     reason: str = ""
 
 
+# ---------------------------------------------------------------------------
+# Verify engine: repository-grounded hallucination detection
+# ---------------------------------------------------------------------------
+class ClaimVerification(BaseModel):
+    """A single verifiable statement checked against the repository/database."""
+
+    claim: str
+    kind: Literal["test_file", "test_execution", "file_reference"]
+    status: Literal["verified", "missing", "unverified"]
+    detail: str
+    evidence_ref: str | None = None
+
+
+class VerificationReport(BaseModel):
+    root: str
+    files_verified: int
+    duration_ms: float
+    findings: list[UnifiedFinding] = Field(default_factory=list)
+    claims: list[ClaimVerification] = Field(default_factory=list)
+
+
+class VerifyRequest(BaseModel):
+    target_path: str
+
+
+# ---------------------------------------------------------------------------
+# Improve engine: human-verified continuous learning
+# ---------------------------------------------------------------------------
+class VerifiedFeedback(BaseModel):
+    feedback_id: str
+    finding_id: str
+    # rule_id + category + normalized signature: the unit of generalization.
+    fingerprint: str
+    pillar: Pillar = "protect"
+    category: str
+    rule_id: str
+    features: dict = Field(default_factory=dict)
+    verdict: FeedbackVerdict
+    developer_note: str = ""
+    created_at: datetime
+
+
+class FeedbackRequest(BaseModel):
+    finding_id: str
+    verdict: FeedbackVerdict
+    developer_note: str = ""
+    # Optional overrides for feedback on findings that are not in SQLite yet.
+    pillar: Pillar | None = None
+    category: str | None = None
+    rule_id: str | None = None
+    features: dict = Field(default_factory=dict)
+
+
+class FeedbackStats(BaseModel):
+    total: int = 0
+    confirmed_vulnerability: int = 0
+    confirmed_hallucination: int = 0
+    false_positive: int = 0
+    accepted_risk: int = 0
+    protect: int = 0
+    verify: int = 0
+    distinct_fingerprints: int = 0
+    last_recorded_at: datetime | None = None
+
+
+class CalibrationResult(BaseModel):
+    finding_id: str
+    fingerprint: str
+    original_confidence: Confidence
+    calibrated_confidence: Confidence
+    sample_size: int = 0
+    reason: str
+
+
+# ---------------------------------------------------------------------------
+# Guardian: side-by-side checks for external coding agents
+# ---------------------------------------------------------------------------
+class GuardianHookRequest(BaseModel):
+    agent: GuardianAgent = "antigravity"
+    hook: GuardianHook = "pre_tool"
+    tool_name: str
+    tool_input: dict = Field(default_factory=dict)
+    # Repository the agent is editing. Defaults to the CODEGUARD_ROOT env var/process cwd.
+    target_path: str | None = None
+    session_id: str | None = None
+
+
+class GuardianDecision(BaseModel):
+    decision: GuardianDecisionValue
+    risk_level: GuardianRisk
+    reason: str
+    evidence: list[str] = Field(default_factory=list)
+    checks: dict[str, str] = Field(default_factory=dict)
+    latency_ms: float = 0.0
+    target_file: str | None = None
+
+
+class GuardianEvent(BaseModel):
+    event_id: str
+    session_id: str | None = None
+    agent: str
+    hook: str
+    tool_name: str
+    target_file: str | None = None
+    decision: str
+    risk_level: str
+    reason: str
+    evidence: list[str] = Field(default_factory=list)
+    findings_count: int = 0
+    created_at: datetime
+
+
+class GuardianHookResponse(BaseModel):
+    decision: GuardianDecision
+    event: GuardianEvent | None = None
+    findings_summary: list[str] = Field(default_factory=list)
+
+
 __all__ = [
     "AIInvestigation",
     "AgentApprovalRequest",
@@ -224,13 +365,27 @@ __all__ = [
     "AgentRunState",
     "AgentStepTrace",
     "ApprovalRequest",
+    "CalibrationResult",
+    "ClaimVerification",
     "Confidence",
     "Evidence",
     "ExploitabilityAssessment",
+    "FeedbackRequest",
+    "FeedbackStats",
+    "FeedbackVerdict",
+    "GuardianAgent",
+    "GuardianDecision",
+    "GuardianDecisionValue",
+    "GuardianEvent",
+    "GuardianHook",
+    "GuardianHookRequest",
+    "GuardianHookResponse",
+    "GuardianRisk",
     "InvestigateRequest",
     "InvestigationTask",
     "PatchApprovalResult",
     "PatchProposal",
+    "Pillar",
     "ScanMetrics",
     "ScanReport",
     "ScanRequest",
@@ -238,4 +393,7 @@ __all__ = [
     "ScannerSource",
     "Severity",
     "UnifiedFinding",
+    "VerificationReport",
+    "VerifiedFeedback",
+    "VerifyRequest",
 ]

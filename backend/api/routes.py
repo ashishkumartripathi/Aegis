@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 
@@ -11,6 +12,10 @@ from backend.agent.orchestrator import AgentOrchestrator
 from backend.ai.investigator import investigate
 from backend.ai.provider import probe_ollama, resolve_provider
 from backend.api.export import render_html, render_json
+from backend.guardian.engine import GuardianEngine
+from backend.ingestion.discovery import PathValidationError, validate_target_path
+from backend.learning.calibrator import ConfidenceCalibrator
+from backend.learning.store import FeedbackStore
 from backend.pipeline import run_scan, scanner_health
 from backend.remediation.manager import ApprovalError, PatchManager
 from backend.schemas.contracts import (
@@ -19,6 +24,11 @@ from backend.schemas.contracts import (
     AgentRejectRequest,
     AgentRunState,
     ApprovalRequest,
+    FeedbackRequest,
+    FeedbackStats,
+    GuardianEvent,
+    GuardianHookRequest,
+    GuardianHookResponse,
     InvestigateRequest,
     PatchApprovalResult,
     PatchProposal,
@@ -26,8 +36,13 @@ from backend.schemas.contracts import (
     ScanRequest,
     ScanSummary,
     UnifiedFinding,
+    VerificationReport,
+    VerifiedFeedback,
+    VerifyRequest,
 )
 from backend.storage.database import Database
+from backend.verifier.claim_verifier import verify_test_execution
+from backend.verifier.symbol_verifier import verify_repository
 
 router = APIRouter(prefix="/api", tags=["codeguard"])
 
@@ -247,3 +262,90 @@ def reject_agent_run(
         return AgentOrchestrator(db, request).reject(run_id, payload.patch_ids, payload.reason)
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+# ---------------------------------------------------------------------------
+# verify engine (repository-grounded hallucination detection)
+# ---------------------------------------------------------------------------
+@router.post("/verify", response_model=VerificationReport)
+def verify_target(payload: VerifyRequest, db: Database = Depends(get_db)) -> VerificationReport:
+    """Verify every import in a repository against its own AST symbol index."""
+    root = validate_target_path(payload.target_path)  # raises -> HTTP 400
+    return verify_repository(root)
+
+
+@router.get("/verify/claims", response_model=VerificationReport)
+def verify_claims_for_scan(scan_id: str = Query(...), db: Database = Depends(get_db)) -> VerificationReport:
+    """Re-verify the test claims recorded for one scan's patches."""
+    report = db.get_report(scan_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="scan not found")
+    root = validate_target_path(report.target_path)
+    verification = verify_repository(root)
+    patch_ids = [row["patch_id"] for row in db.list_patches_for_scan(scan_id)]
+    verification.claims = verify_test_execution(db, patch_ids)
+    return verification
+
+
+# ---------------------------------------------------------------------------
+# improve engine (human-verified feedback)
+# ---------------------------------------------------------------------------
+@router.post("/feedback", response_model=VerifiedFeedback)
+def record_feedback(payload: FeedbackRequest, db: Database = Depends(get_db)) -> VerifiedFeedback:
+    """Store one developer verdict. Only human verdicts ever enter the dataset."""
+    try:
+        return FeedbackStore(db).record(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/feedback/stats", response_model=FeedbackStats)
+def feedback_stats(db: Database = Depends(get_db)) -> FeedbackStats:
+    return ConfidenceCalibrator(db).stats()
+
+
+@router.get("/feedback/export")
+def export_feedback(
+    limit: int = Query(default=5000, ge=1, le=20000), db: Database = Depends(get_db)
+) -> Response:
+    """Labelled JSONL for offline training/evaluation."""
+    content = ConfidenceCalibrator(db).export_training_jsonl(limit=limit)
+    return Response(
+        content=content,
+        media_type="application/x-ndjson",
+        headers={
+            "Content-Disposition": 'attachment; filename="codeguard-verified-feedback.jsonl"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+# ---------------------------------------------------------------------------
+# guardian (side-by-side coding-agent checks)
+# ---------------------------------------------------------------------------
+def _guardian_root(payload: GuardianHookRequest) -> Path:
+    candidate = payload.target_path or os.environ.get("CODEGUARD_ROOT") or os.getcwd()
+    try:
+        return validate_target_path(candidate)
+    except PathValidationError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/guardian/events", response_model=GuardianHookResponse)
+def record_guardian_event(
+    payload: GuardianHookRequest, db: Database = Depends(get_db)
+) -> GuardianHookResponse:
+    """Evaluate a PreToolUse/PostToolUse payload and persist the decision.
+
+    The decision is returned even when nothing is stored, because a hook must
+    never fail open into "no answer" for the calling agent.
+    """
+    engine = GuardianEngine(root=_guardian_root(payload), db=db)
+    return engine.handle(payload)
+
+
+@router.get("/guardian/events", response_model=list[GuardianEvent])
+def list_guardian_events(
+    limit: int = Query(default=50, ge=1, le=200), db: Database = Depends(get_db)
+) -> list[GuardianEvent]:
+    return [GuardianEvent(**row) for row in db.list_guardian_events(limit=limit)]

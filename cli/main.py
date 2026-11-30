@@ -226,5 +226,102 @@ def health() -> None:
     console.print_json(json.dumps(scanner_health(), indent=2))
 
 
+@app.command()
+def verify(
+    path: str = typer.Argument(".", help="Repository to verify."),
+    output_format: str = typer.Option("table", "--format", "-f", help="table | json"),
+) -> None:
+    """Check every import against the repository's own AST symbol index."""
+    from backend.verifier.symbol_verifier import verify_repository
+
+    try:
+        report = verify_repository(Path(path))
+    except PathValidationError as exc:
+        console.print(f"[red]invalid target:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    if output_format == "json":
+        # Plain stdout: this path is meant to be piped into jq, not read by a human.
+        print(report.model_dump_json(indent=2))
+        return
+
+    summary = Table.grid(padding=(0, 2))
+    summary.add_column(justify="left")
+    summary.add_column(justify="right")
+    summary.add_row("Target", report.root)
+    summary.add_row("Files verified", str(report.files_verified))
+    summary.add_row("Duration", f"{report.duration_ms:.1f} ms")
+    summary.add_row("Findings", str(len(report.findings)))
+    console.print(Panel(summary, title="CodeGuard Verify", border_style="cyan"))
+
+    if not report.findings:
+        console.print("[green]Every import resolves to real code.[/green]")
+        return
+
+    table = Table(show_header=True, header_style="bold", expand=False, row_styles=["", "dim"])
+    table.add_column("Severity", width=9)
+    table.add_column("Rule", width=14)
+    table.add_column("Finding", overflow="fold", ratio=1)
+    for finding in report.findings:
+        cell = Text(finding.title)
+        cell.append(f"\n{finding.evidence.file_path}:{finding.evidence.start_line}", style="dim")
+        table.add_row(
+            Text(finding.severity.value.upper(), style=SEVERITY_STYLE[finding.severity]), cell
+        )
+    console.print(table)
+
+
+@app.command("hook")
+def hook(
+    point: str = typer.Argument(..., help="pre-tool | post-tool"),
+    agent: str = typer.Option("antigravity", "--agent", help="antigravity | claude-code | codex"),
+    root: Optional[Path] = typer.Option(None, "--root", help="Guarded repository (default: cwd)."),
+) -> None:
+    """Coding-agent hook: read the tool payload from stdin, print a verdict.
+
+    Exit codes follow the agent-hook convention: 0 lets the call continue,
+    2 blocks it. The JSON verdict is always printed so the agent can show why.
+    """
+    from backend.guardian.engine import GuardianEngine, dumps
+    from backend.schemas.contracts import GuardianHookRequest
+
+    if point not in ("pre-tool", "post-tool"):
+        raise typer.BadParameter("hook must be pre-tool or post-tool")
+    if agent not in ("antigravity", "claude-code", "codex"):
+        raise typer.BadParameter("--agent must be antigravity, claude-code or codex")
+
+    # Some shells (and a few agent runtimes) prepend a UTF-8 BOM; strip it rather
+    # than failing closed on a byte that carries no meaning in JSON.
+    raw = sys.stdin.read().lstrip("\ufeff")
+    try:
+        payload = json.loads(raw) if raw.strip() else {}
+    except json.JSONDecodeError as exc:
+        # Fail closed: an unparseable hook payload must not be silently allowed.
+        print(json.dumps({"codeguard": {"decision": "block", "reason": f"invalid hook JSON: {exc}"}}))
+        raise typer.Exit(code=2) from exc
+    if not isinstance(payload, dict):
+        print(json.dumps({"codeguard": {"decision": "block", "reason": "hook payload must be an object"}}))
+        raise typer.Exit(code=2)
+
+    tool_name = str(payload.get("tool_name") or payload.get("toolName") or "")
+    tool_input = payload.get("tool_input") or payload.get("toolInput") or payload.get("arguments") or {}
+    if not isinstance(tool_input, dict):
+        tool_input = {}
+
+    request = GuardianHookRequest(
+        agent=agent,  # type: ignore[arg-type]
+        hook="pre_tool" if point == "pre-tool" else "post_tool",
+        tool_name=tool_name,
+        tool_input=tool_input,
+        target_path=str(root) if root else payload.get("target_path"),
+        session_id=payload.get("session_id") or payload.get("sessionId"),
+    )
+    db = _get_db()
+    response = GuardianEngine(root=root or Path.cwd(), db=db).handle(request)
+    print(dumps(response))
+    if response.decision.decision == "block":
+        raise typer.Exit(code=2)
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(app())

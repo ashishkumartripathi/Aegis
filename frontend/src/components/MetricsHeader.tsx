@@ -1,4 +1,4 @@
-import { Activity, Cpu, FileCode2, Gauge, ShieldAlert, Timer } from "lucide-react";
+import { Activity, Cpu, FileCode2, Gauge, ShieldAlert, ShieldCheck, Timer } from "lucide-react";
 import type { ScanReport } from "../types/contracts";
 
 type Accent = "navy" | "sky" | "orange";
@@ -50,15 +50,30 @@ export default function MetricsHeader({ report }: { report: ScanReport }) {
   const { metrics, findings } = report;
   const critical = findings.filter((f) => f.severity === "critical").length;
   const high = findings.filter((f) => f.severity === "high").length;
+  const protect = findings.filter((f) => f.pillar === "protect").length;
+  const verify = findings.filter((f) => f.pillar === "verify").length;
 
   return (
-    <section aria-label="Scan metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+    <section aria-label="Scan metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-6">
       <MetricCard
         icon={<ShieldAlert className="h-4 w-4" />}
         label="Findings"
         value={String(findings.length).padStart(2, "0")}
         hint={`${metrics.scanners_used.length} deterministic scanners`}
         accent="navy"
+      />
+      <MetricCard
+        icon={<ShieldCheck className="h-4 w-4" />}
+        label="Protect / Verify"
+        value={
+          <>
+            <span className="text-sky">{protect}</span>
+            <span className="mx-1 text-muted">/</span>
+            <span className="text-flame">{verify}</span>
+          </>
+        }
+        hint="security vs. symbol verification"
+        accent="sky"
       />
       <MetricCard
         icon={<span className="text-[10px] font-bold text-red-600">▲</span>}
@@ -101,7 +116,7 @@ export default function MetricsHeader({ report }: { report: ScanReport }) {
         accent="navy"
       />
 
-      <div className="col-span-2 flex flex-wrap items-center gap-2 text-[11px] text-muted lg:col-span-5">
+      <div className="col-span-2 flex flex-wrap items-center gap-2 text-[11px] text-muted lg:col-span-6">
         <Gauge className="h-3.5 w-3.5 text-sky" />
         <span className="font-mono text-body">{report.target_path}</span>
         <span className="text-line">·</span>

@@ -176,7 +176,8 @@ export default function App() {
     try {
       const updated = await api.approveAgentRun(agentRun.run_id, patchIds);
       setAgentRun(updated);
-      await loadScan(updated.scan_id);
+      // Show the repository as it is *now*: the post-patch re-scan, not the baseline.
+      await loadScan(updated.post_scan_id ?? updated.scan_id);
       setProgress(
         `Verified ${updated.verified_patch_ids.length} patch(es) · health ${updated.initial_health_score} → ${updated.current_health_score}`,
       );

@@ -1,0 +1,2 @@
+# Declared so the Verify engine can prove these imports are legitimate.
+requests>=2.31

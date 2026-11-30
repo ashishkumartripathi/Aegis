@@ -2,12 +2,16 @@ import type {
   AgentGoalRequest,
   AgentRunState,
   AgentRunSummary,
+  FeedbackStats,
+  FeedbackVerdict,
+  GuardianEvent,
   PatchApprovalResult,
   PatchProposal,
   ScanReport,
   ScanRequest,
   ScanSummary,
   UnifiedFinding,
+  VerifiedFeedback,
 } from "../types/contracts";
 
 const BASE = "/api";
@@ -93,4 +97,22 @@ export const api = {
 
   exportUrl: (scanId: string, format: "json" | "html") =>
     `${BASE}/scans/${encodeURIComponent(scanId)}/export?format=${format}`,
+
+  // -- Improve engine: verified feedback ------------------------------------
+  submitFeedback: (findingId: string, verdict: FeedbackVerdict, developerNote = "") =>
+    request<VerifiedFeedback>("/feedback", {
+      method: "POST",
+      body: JSON.stringify({
+        finding_id: findingId,
+        verdict,
+        developer_note: developerNote,
+      }),
+    }),
+
+  feedbackStats: () => request<FeedbackStats>("/feedback/stats"),
+
+  feedbackExportUrl: () => `${BASE}/feedback/export`,
+
+  // -- Guardian: live coding-agent decisions --------------------------------
+  listGuardianEvents: (limit = 30) => request<GuardianEvent[]>(`/guardian/events?limit=${limit}`),
 };

@@ -21,6 +21,7 @@ from backend.storage.database import Database  # noqa: E402
 
 VULNERABLE_SAMPLE = REPO_ROOT / "fixtures" / "vulnerable_sample"
 CLEAN_SAMPLE = REPO_ROOT / "fixtures" / "clean_sample"
+HALLUCINATION_SAMPLE = REPO_ROOT / "fixtures" / "hallucination_sample"
 
 
 @pytest.fixture(scope="session")
@@ -36,6 +37,12 @@ def vulnerable_sample() -> Path:
 @pytest.fixture(scope="session")
 def clean_sample() -> Path:
     return CLEAN_SAMPLE
+
+
+@pytest.fixture(scope="session")
+def hallucination_sample() -> Path:
+    """Generated-looking code with invented symbols (Verify pillar)."""
+    return HALLUCINATION_SAMPLE
 
 
 @pytest.fixture

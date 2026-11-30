@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { BadgeAlert, BookOpen, Loader2, Sparkles, Wrench, X } from "lucide-react";
+import { BadgeAlert, BookOpen, Check, GraduationCap, Loader2, Sparkles, Wrench, X } from "lucide-react";
 import { ApiError, api } from "../api/client";
-import type { PatchProposal, UnifiedFinding } from "../types/contracts";
-import { SEVERITY_STYLES } from "../types/contracts";
+import type { FeedbackVerdict, PatchProposal, UnifiedFinding, VerifiedFeedback } from "../types/contracts";
+import { FEEDBACK_OPTIONS, PILLAR_STYLES, SEVERITY_STYLES } from "../types/contracts";
 import PatchReviewPanel from "./PatchReviewPanel";
 
 interface Props {
@@ -14,13 +14,17 @@ interface Props {
 const LINE_RE = /^\s*(\d+)\s*\|\s?(.*)$/;
 
 export default function FindingDetailModal({ finding, onClose, onFindingChange }: Props) {
-  const [busy, setBusy] = useState<"ai" | "patch" | null>(null);
+  const [busy, setBusy] = useState<"ai" | "patch" | "feedback" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [patch, setPatch] = useState<PatchProposal | null>(finding.patch_proposal);
+  const [note, setNote] = useState("");
+  const [feedback, setFeedback] = useState<VerifiedFeedback | null>(null);
 
   useEffect(() => {
     setPatch(finding.patch_proposal);
     setError(null);
+    setFeedback(null);
+    setNote("");
   }, [finding.finding_id, finding.patch_proposal]);
 
   useEffect(() => {
@@ -71,6 +75,18 @@ export default function FindingDetailModal({ finding, onClose, onFindingChange }
     }
   };
 
+  const submitFeedback = async (verdict: FeedbackVerdict) => {
+    setBusy("feedback");
+    setError(null);
+    try {
+      setFeedback(await api.submitFeedback(finding.finding_id, verdict, note));
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Could not save your verdict");
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const ai = finding.ai_investigation;
 
   return (
@@ -95,6 +111,10 @@ export default function FindingDetailModal({ finding, onClose, onFindingChange }
                 </span>
                 <span className="badge border-line bg-slate-50 text-slate-600 dark:bg-slate-500/10 dark:text-slate-300">
                   {finding.confidence} confidence
+                </span>
+                <span className={`badge ${PILLAR_STYLES[finding.pillar].badge}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${PILLAR_STYLES[finding.pillar].dot}`} />
+                  {PILLAR_STYLES[finding.pillar].label}
                 </span>
                 <span className="badge border-line bg-slate-50 font-mono text-info-fg dark:bg-slate-500/10">
                   {finding.source}
@@ -152,6 +172,56 @@ export default function FindingDetailModal({ finding, onClose, onFindingChange }
                 {finding.deterministic_remediation}
               </p>
             </div>
+          </section>
+
+          <section className="rounded-lg border border-line bg-surface p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h3 className="label flex items-center gap-1.5">
+                  <GraduationCap className="h-3.5 w-3.5 text-sky" /> Developer verdict
+                </h3>
+                <p className="mt-1 max-w-md text-[11px] leading-relaxed text-muted">
+                  Only your verdict feeds the learning loop. It is keyed by a location-free fingerprint, so it
+                  calibrates the next occurrence of this rule — never this file only.
+                </p>
+              </div>
+              {feedback && (
+                <span className="badge border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  <Check className="h-3 w-3" /> recorded {feedback.verdict.replace(/_/g, " ")}
+                </span>
+              )}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {FEEDBACK_OPTIONS.map((option) => (
+                <button
+                  key={option.verdict}
+                  type="button"
+                  className="btn-ghost"
+                  title={option.hint}
+                  disabled={busy !== null}
+                  onClick={() => void submitFeedback(option.verdict)}
+                >
+                  {busy === "feedback" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5 text-sky" />
+                  )}
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <input
+              className="input mt-2 text-xs"
+              placeholder="Optional note: why is this verdict right? (stored with the label)"
+              value={note}
+              maxLength={500}
+              onChange={(event) => setNote(event.target.value)}
+            />
+            {feedback && (
+              <p className="mt-1.5 font-mono text-[10px] text-muted">
+                {feedback.pillar} · {feedback.rule_id} · fingerprint {feedback.fingerprint}
+              </p>
+            )}
           </section>
 
           <section className="rounded-lg border border-line bg-surface p-3">

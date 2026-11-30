@@ -29,7 +29,8 @@ class RawFinding:
     ``file_path`` is always an absolute path that has already been proven to sit
     inside the scan root. ``category`` is a stable slug used for correlation
     across scanners; ``rule_id`` keeps the native rule identity for explainers
-    and patch selection.
+    and patch selection. ``pillar`` separates security weaknesses from
+    repository-grounded correctness problems (the Verify engine).
     """
 
     rule_id: str
@@ -44,6 +45,7 @@ class RawFinding:
     end_line: int
     cwe_id: str | None = None
     extra: dict = field(default_factory=dict)
+    pillar: str = "protect"
 
     def sort_key(self) -> tuple:
         return (self.file_path, self.start_line, self.category, self.rule_id)

@@ -137,6 +137,7 @@ def normalize(
                 why_it_matters=explanation.why_it_matters,
                 deterministic_remediation=explanation.remediation,
                 evidence=evidence,
+                pillar=chosen.pillar,  # type: ignore[arg-type]
             )
         )
 
