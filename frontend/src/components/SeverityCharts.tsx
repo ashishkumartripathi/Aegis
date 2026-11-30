@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import {
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
   Legend,
   Pie,
@@ -11,23 +12,13 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import type { Confidence, ScanReport, Severity } from "../types/contracts";
+import { CHART_PALETTES, type Theme } from "../theme/palette";
+import type { ScanReport } from "../types/contracts";
 import { SEVERITY_ORDER, SEVERITY_STYLES } from "../types/contracts";
 
-const CONFIDENCE_COLORS: Record<Confidence, string> = {
-  high: "#22d3ee",
-  medium: "#818cf8",
-  low: "#64748b",
-};
+export default function SeverityCharts({ report, theme }: { report: ScanReport; theme: Theme }) {
+  const palette = CHART_PALETTES[theme];
 
-const SOURCE_COLORS: Record<string, string> = {
-  "custom-ast": "#22d3ee",
-  bandit: "#a78bfa",
-  gitleaks: "#f472b6",
-  "pip-audit": "#fbbf24",
-};
-
-export default function SeverityCharts({ report }: { report: ScanReport }) {
   const severityData = useMemo(
     () =>
       SEVERITY_ORDER.map((severity) => ({
@@ -46,58 +37,73 @@ export default function SeverityCharts({ report }: { report: ScanReport }) {
   }, [report.findings]);
 
   const tooltipStyle = {
-    background: "#0b1120",
-    border: "1px solid #1e293b",
+    background: palette.tooltipBg,
+    border: `1px solid ${palette.tooltipBorder}`,
     borderRadius: 8,
-    color: "#e2e8f0",
+    color: palette.tooltipText,
     fontSize: 12,
+    boxShadow: "0 6px 20px -8px rgba(11, 37, 89, 0.28)",
   } as const;
+
+  const legendStyle = { fontSize: 11, color: palette.axis } as const;
 
   return (
     <section className="grid gap-3 lg:grid-cols-[1.55fr_1fr]">
       <div className="card p-4">
-        <header className="mb-1 flex items-baseline justify-between">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Severity × confidence</h3>
-          <span className="text-[11px] uppercase tracking-wider text-slate-500">volume by class</span>
+        <header className="mb-1 flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-bold text-heading">Severity × confidence</h3>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">volume by class</span>
         </header>
-        <div className="h-56">
+        <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={severityData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
-              <XAxis dataKey="severity" tick={{ fill: "#94a3b8", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fill: "#94a3b8", fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(148,163,184,0.08)" }} />
-              <Legend wrapperStyle={{ fontSize: 11, color: "#94a3b8" }} />
-              <Bar dataKey="high" name="high confidence" stackId="a" fill={CONFIDENCE_COLORS.high} radius={[0, 0, 0, 0]} />
-              <Bar dataKey="medium" name="medium" stackId="a" fill={CONFIDENCE_COLORS.medium} />
-              <Bar dataKey="low" name="low" stackId="a" fill={CONFIDENCE_COLORS.low} radius={[4, 4, 0, 0]} />
+              <CartesianGrid stroke={palette.grid} strokeDasharray="3 3" vertical={false} />
+              <XAxis
+                dataKey="severity"
+                tick={{ fill: palette.axis, fontSize: 11, fontWeight: 600 }}
+                axisLine={{ stroke: palette.grid }}
+                tickLine={false}
+              />
+              <YAxis
+                allowDecimals={false}
+                tick={{ fill: palette.axis, fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <Tooltip contentStyle={tooltipStyle} cursor={{ fill: "rgba(43, 149, 214, 0.08)" }} />
+              <Legend wrapperStyle={legendStyle} iconType="circle" iconSize={8} />
+              <Bar dataKey="high" name="high confidence" stackId="a" fill={palette.confidence.high} />
+              <Bar dataKey="medium" name="medium confidence" stackId="a" fill={palette.confidence.medium} />
+              <Bar dataKey="low" name="low confidence" stackId="a" fill={palette.confidence.low} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       <div className="card p-4">
-        <header className="mb-1 flex items-baseline justify-between">
-          <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Scanner source</h3>
-          <span className="text-[11px] uppercase tracking-wider text-slate-500">attribution</span>
+        <header className="mb-1 flex items-baseline justify-between gap-2">
+          <h3 className="text-sm font-bold text-heading">Scanner source</h3>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">attribution</span>
         </header>
-        <div className="h-56">
+        <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
                 data={sourceData}
                 dataKey="value"
                 nameKey="name"
-                innerRadius={48}
-                outerRadius={78}
+                innerRadius={50}
+                outerRadius={80}
                 paddingAngle={3}
-                stroke="none"
+                stroke={palette.tooltipBg}
+                strokeWidth={2}
               >
                 {sourceData.map((entry) => (
-                  <Cell key={entry.name} fill={SOURCE_COLORS[entry.name] ?? "#64748b"} />
+                  <Cell key={entry.name} fill={palette.source[entry.name] ?? palette.axis} />
                 ))}
               </Pie>
               <Tooltip contentStyle={tooltipStyle} />
-              <Legend wrapperStyle={{ fontSize: 11, color: "#94a3b8" }} />
+              <Legend wrapperStyle={legendStyle} iconType="circle" iconSize={8} />
             </PieChart>
           </ResponsiveContainer>
         </div>

@@ -130,35 +130,43 @@ export interface HealthResponse {
 
 export const SEVERITY_ORDER: Severity[] = ["critical", "high", "medium", "low", "info"];
 
-export const SEVERITY_STYLES: Record<Severity, { badge: string; dot: string; bar: string; label: string }> = {
+export const SEVERITY_STYLES: Record<
+  Severity,
+  { badge: string; dot: string; bar: string; label: string }
+> = {
   critical: {
-    badge: "bg-red-500/15 text-red-600 dark:text-red-400 ring-red-500/30",
-    dot: "bg-red-500",
-    bar: "#ef4444",
+    badge:
+      "bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40",
+    dot: "bg-[#DC2626]",
+    bar: "#DC2626",
     label: "Critical",
   },
   high: {
-    badge: "bg-orange-500/15 text-orange-600 dark:text-orange-400 ring-orange-500/30",
-    dot: "bg-orange-500",
-    bar: "#f97316",
+    badge:
+      "bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/40",
+    dot: "bg-[#F58220]",
+    bar: "#F58220",
     label: "High",
   },
   medium: {
-    badge: "bg-amber-500/15 text-amber-600 dark:text-amber-400 ring-amber-500/30",
-    dot: "bg-amber-400",
-    bar: "#facc15",
+    badge:
+      "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/40",
+    dot: "bg-[#F59E0B]",
+    bar: "#F59E0B",
     label: "Medium",
   },
   low: {
-    badge: "bg-blue-500/15 text-blue-600 dark:text-blue-400 ring-blue-500/30",
-    dot: "bg-blue-500",
-    bar: "#3b82f6",
+    badge:
+      "bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/40",
+    dot: "bg-[#2B95D6]",
+    bar: "#2B95D6",
     label: "Low",
   },
   info: {
-    badge: "bg-slate-500/15 text-slate-600 dark:text-slate-300 ring-slate-500/30",
-    dot: "bg-slate-400",
-    bar: "#94a3b8",
+    badge:
+      "bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-500/15 dark:text-slate-300 dark:border-slate-500/40",
+    dot: "bg-slate-500",
+    bar: "#64748B",
     label: "Info",
   },
 };

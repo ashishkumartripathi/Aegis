@@ -46,9 +46,9 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
 
   return (
     <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 p-3 dark:border-slate-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface p-3">
         <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted" />
           <input
             className="input pl-9"
             placeholder="Search title, file, CWE, rule…"
@@ -58,20 +58,21 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
           />
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Filter className="h-4 w-4 text-slate-400" />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Filter className="h-4 w-4 text-muted" />
           {SEVERITY_ORDER.map((severity) => {
             const active = severities.size === 0 || severities.has(severity);
+            const pressed = severities.has(severity);
             const count = findings.filter((f) => f.severity === severity).length;
             return (
               <button
                 key={severity}
                 type="button"
                 onClick={() => toggleSeverity(severity)}
-                aria-pressed={severities.has(severity)}
+                aria-pressed={pressed}
                 className={`badge transition ${SEVERITY_STYLES[severity].badge} ${
                   active ? "opacity-100" : "opacity-35"
-                }`}
+                } ${pressed ? "ring-2 ring-flame/60 ring-offset-1 ring-offset-surface" : ""}`}
                 title={`${count} ${severity} findings`}
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${SEVERITY_STYLES[severity].dot}`} />
@@ -85,28 +86,31 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
           type="button"
           onClick={() => setOnlyPatched((value) => !value)}
           aria-pressed={onlyPatched}
-          className={`badge px-2 py-1 ${
+          className={`badge px-2 py-1 transition ${
             onlyPatched
-              ? "bg-cyan-500/15 text-cyan-600 ring-cyan-500/30 dark:text-cyan-300"
-              : "bg-slate-500/10 text-slate-500 ring-slate-500/20"
+              ? "border-[#F58220] bg-[#FFF7ED] text-[#C2410C]"
+              : "border-line bg-slate-50 text-slate-500 dark:bg-slate-500/10 dark:text-slate-400"
           }`}
           title="Only show findings that already have a patch proposal"
         >
-          <Wrench className="h-3 w-3" /> patchable
+          <Wrench className="h-3 w-3" />
+          Patchable
         </button>
       </div>
 
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
           <thead>
-            <tr className="text-left text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              <th className="px-3 py-2 font-semibold">Severity</th>
-              <th className="px-3 py-2 font-semibold">Conf</th>
-              <th className="px-3 py-2 font-semibold">Source</th>
-              <th className="px-3 py-2 font-semibold">Finding</th>
-              <th className="px-3 py-2 font-semibold">Location</th>
-              <th className="px-3 py-2 font-semibold">CWE</th>
-              <th className="px-3 py-2" />
+            <tr className="bg-head-bg text-left">
+              {["Severity", "Conf", "Source", "Finding", "Location", "CWE"].map((heading) => (
+                <th
+                  key={heading}
+                  className="whitespace-nowrap px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-heading"
+                >
+                  {heading}
+                </th>
+              ))}
+              <th className="px-2 py-2.5" />
             </tr>
           </thead>
           <tbody>
@@ -123,8 +127,8 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
                       onSelect(finding);
                     }
                   }}
-                  className={`cursor-pointer border-t border-slate-100 transition hover:bg-slate-50 dark:border-slate-800/70 dark:hover:bg-ink-850 ${
-                    active ? "bg-cyan-50/60 dark:bg-cyan-500/5" : ""
+                  className={`cursor-pointer border-t border-line transition hover:bg-row-hover focus:bg-row-hover focus:outline-none ${
+                    active ? "bg-warn-tint" : "bg-surface"
                   }`}
                 >
                   <td className="whitespace-nowrap px-3 py-2.5">
@@ -133,31 +137,29 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
                       {finding.severity}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <td className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-body">
                     {finding.confidence}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-slate-600 dark:text-slate-300">
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-info-fg">
                     {finding.source}
                   </td>
                   <td className="px-3 py-2.5">
-                    <p className="font-medium text-slate-900 dark:text-slate-100">{finding.title}</p>
-                    <p className="mt-0.5 line-clamp-1 text-xs text-slate-500 dark:text-slate-500">
-                      {finding.description}
-                    </p>
+                    <p className="font-semibold text-heading">{finding.title}</p>
+                    <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">{finding.description}</p>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-slate-600 dark:text-slate-300">
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-body">
                     {finding.evidence.file_path}
-                    <span className="text-slate-400">:</span>
+                    <span className="text-muted">:</span>
                     {finding.evidence.start_line}
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-slate-500">
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] font-semibold text-heading">
                     {finding.evidence.cwe_id ?? "—"}
                   </td>
-                  <td className="px-2 py-2.5 text-right text-slate-400">
+                  <td className="px-2 py-2.5 text-right text-muted">
                     <div className="flex items-center justify-end gap-1">
                       {finding.patch_proposal && (
                         <span
-                          className="rounded bg-cyan-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-cyan-600 dark:text-cyan-300"
+                          className="rounded border border-warn-border bg-warn-tint px-1.5 py-0.5 text-[10px] font-bold uppercase text-warn-fg"
                           title={`patch ${finding.patch_proposal.status}`}
                         >
                           {finding.patch_proposal.status}
@@ -170,8 +172,8 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
               );
             })}
             {visible.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-4 py-10 text-center text-sm text-slate-500">
+              <tr className="bg-surface">
+                <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">
                   No findings match the current filters.
                 </td>
               </tr>
@@ -179,8 +181,11 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
           </tbody>
         </table>
       </div>
-      <footer className="border-t border-slate-200 px-3 py-2 text-[11px] text-slate-500 dark:border-slate-800">
-        showing {visible.length} of {findings.length} findings
+      <footer className="flex items-center justify-between border-t border-line bg-surface px-3 py-2 text-[11px] text-muted">
+        <span>
+          showing <span className="font-semibold text-heading">{visible.length}</span> of {findings.length} findings
+        </span>
+        <span className="font-mono uppercase tracking-wider">severity ≠ confidence</span>
       </footer>
     </section>
   );

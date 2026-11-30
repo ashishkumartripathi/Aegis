@@ -19,6 +19,9 @@ codeguard.db-shm
 *.codeguard.bak
 reports/
 
+# Local UI screenshots (not part of the build)
+preview/
+
 # Node
 node_modules/
 dist/
