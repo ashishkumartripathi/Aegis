@@ -1,0 +1,5 @@
+# Intentionally outdated pins: pip-audit exercises the dependency scanner here.
+Flask==1.0
+requests==2.19.0
+PyYAML==5.1
+jinja2==2.11.2

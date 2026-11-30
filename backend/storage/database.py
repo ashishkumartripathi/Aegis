@@ -1,0 +1,382 @@
+"""SQLite persistence (WAL, parameterized queries only).
+
+The database is the only state CodeGuard keeps: scans, findings, patch
+proposals and sandbox validation logs. It is safe to inspect with any SQLite
+client, and it works fully offline.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+
+from backend.schemas.contracts import (
+    PatchProposal,
+    ScanMetrics,
+    ScanReport,
+    ScanSummary,
+    UnifiedFinding,
+)
+
+DEFAULT_DB_FILENAME = "codeguard.db"
+SCHEMA_VERSION = 1
+
+
+def default_db_path() -> Path:
+    override = os.environ.get("CODEGUARD_DB")
+    if override:
+        return Path(override).expanduser()
+    return Path(__file__).resolve().parents[2] / DEFAULT_DB_FILENAME
+
+
+def _utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS scans (
+    scan_id TEXT PRIMARY KEY,
+    target_path TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    status TEXT NOT NULL,
+    duration_seconds REAL NOT NULL DEFAULT 0,
+    peak_rss_mb REAL NOT NULL DEFAULT 0,
+    files_scanned INTEGER NOT NULL DEFAULT 0,
+    lines_scanned INTEGER NOT NULL DEFAULT 0,
+    ai_requests_made INTEGER NOT NULL DEFAULT 0,
+    scanners_used TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE TABLE IF NOT EXISTS findings (
+    finding_id TEXT NOT NULL,
+    scan_id TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    payload TEXT NOT NULL,
+    file_path TEXT NOT NULL,
+    start_line INTEGER NOT NULL,
+    severity TEXT NOT NULL,
+    category TEXT NOT NULL,
+    source TEXT NOT NULL,
+    PRIMARY KEY (scan_id, finding_id),
+    FOREIGN KEY (scan_id) REFERENCES scans (scan_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_findings_scan ON findings (scan_id, seq);
+CREATE INDEX IF NOT EXISTS idx_findings_severity ON findings (severity);
+
+CREATE TABLE IF NOT EXISTS patches (
+    patch_id TEXT PRIMARY KEY,
+    finding_id TEXT NOT NULL,
+    scan_id TEXT NOT NULL,
+    file_path TEXT NOT NULL,
+    unified_diff TEXT NOT NULL,
+    generator TEXT NOT NULL,
+    status TEXT NOT NULL,
+    validation_summary TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_patches_finding ON patches (finding_id);
+CREATE INDEX IF NOT EXISTS idx_patches_scan ON patches (scan_id);
+
+CREATE TABLE IF NOT EXISTS validation_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    patch_id TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    ok INTEGER NOT NULL,
+    detail TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_validation_patch ON validation_logs (patch_id);
+"""
+
+
+class Database:
+    def __init__(self, path: str | Path | None = None) -> None:
+        self.path = Path(path) if path is not None else default_db_path()
+        if str(self.path) != ":memory:":
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.init()
+
+    # -- connection --------------------------------------------------------
+    @contextmanager
+    def connect(self):
+        connection = sqlite3.connect(str(self.path), timeout=30.0)
+        connection.row_factory = sqlite3.Row
+        try:
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("PRAGMA busy_timeout=30000")
+            yield connection
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
+
+    def init(self) -> None:
+        with self.connect() as connection:
+            connection.executescript(SCHEMA)
+            connection.execute(
+                "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                ("schema_version", str(SCHEMA_VERSION)),
+            )
+
+    # -- scans -------------------------------------------------------------
+    def save_report(self, report: ScanReport) -> None:
+        metrics = report.metrics
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO scans (scan_id, target_path, created_at, status, duration_seconds, peak_rss_mb,
+                                   files_scanned, lines_scanned, ai_requests_made, scanners_used)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(scan_id) DO UPDATE SET
+                    status = excluded.status,
+                    duration_seconds = excluded.duration_seconds,
+                    peak_rss_mb = excluded.peak_rss_mb,
+                    files_scanned = excluded.files_scanned,
+                    lines_scanned = excluded.lines_scanned,
+                    ai_requests_made = excluded.ai_requests_made,
+                    scanners_used = excluded.scanners_used
+                """,
+                (
+                    report.scan_id,
+                    report.target_path,
+                    report.created_at.isoformat(),
+                    report.status,
+                    float(metrics.duration_seconds),
+                    float(metrics.peak_rss_mb),
+                    int(metrics.files_scanned),
+                    int(metrics.lines_scanned),
+                    int(metrics.ai_requests_made),
+                    json.dumps(metrics.scanners_used),
+                ),
+            )
+            connection.execute("DELETE FROM findings WHERE scan_id = ?", (report.scan_id,))
+            for seq, finding in enumerate(report.findings):
+                connection.execute(
+                    """
+                    INSERT INTO findings (finding_id, scan_id, seq, payload, file_path, start_line, severity,
+                                          category, source)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        finding.finding_id,
+                        report.scan_id,
+                        seq,
+                        finding.model_dump_json(),
+                        finding.evidence.file_path,
+                        int(finding.evidence.start_line),
+                        finding.severity.value,
+                        finding.category,
+                        finding.source.value,
+                    ),
+                )
+
+    def get_report(self, scan_id: str) -> ScanReport | None:
+        with self.connect() as connection:
+            scan = connection.execute("SELECT * FROM scans WHERE scan_id = ?", (scan_id,)).fetchone()
+            if scan is None:
+                return None
+            rows = connection.execute(
+                "SELECT payload FROM findings WHERE scan_id = ? ORDER BY seq ASC", (scan_id,)
+            ).fetchall()
+        findings = [UnifiedFinding.model_validate_json(row["payload"]) for row in rows]
+        return ScanReport(
+            scan_id=scan["scan_id"],
+            target_path=scan["target_path"],
+            created_at=datetime.fromisoformat(scan["created_at"]),
+            status=scan["status"],
+            metrics=ScanMetrics(
+                duration_seconds=float(scan["duration_seconds"]),
+                peak_rss_mb=float(scan["peak_rss_mb"]),
+                files_scanned=int(scan["files_scanned"]),
+                lines_scanned=int(scan["lines_scanned"]),
+                ai_requests_made=int(scan["ai_requests_made"]),
+                scanners_used=json.loads(scan["scanners_used"] or "[]"),
+            ),
+            findings=findings,
+        )
+
+    def list_scans(self, limit: int = 50) -> list[ScanSummary]:
+        limit = max(1, min(int(limit), 500))
+        with self.connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT s.*,
+                       COUNT(f.finding_id) AS total,
+                       SUM(CASE WHEN f.severity = 'critical' THEN 1 ELSE 0 END) AS critical,
+                       SUM(CASE WHEN f.severity = 'high' THEN 1 ELSE 0 END) AS high,
+                       SUM(CASE WHEN f.severity = 'medium' THEN 1 ELSE 0 END) AS medium,
+                       SUM(CASE WHEN f.severity = 'low' THEN 1 ELSE 0 END) AS low,
+                       SUM(CASE WHEN f.severity = 'info' THEN 1 ELSE 0 END) AS info
+                FROM scans s
+                LEFT JOIN findings f ON f.scan_id = s.scan_id
+                GROUP BY s.scan_id
+                ORDER BY s.created_at DESC
+                LIMIT ?
+                """,
+                (limit,),
+            ).fetchall()
+        summaries: list[ScanSummary] = []
+        for row in rows:
+            summaries.append(
+                ScanSummary(
+                    scan_id=row["scan_id"],
+                    target_path=row["target_path"],
+                    created_at=datetime.fromisoformat(row["created_at"]),
+                    status=row["status"],
+                    total_findings=int(row["total"] or 0),
+                    critical=int(row["critical"] or 0),
+                    high=int(row["high"] or 0),
+                    medium=int(row["medium"] or 0),
+                    low=int(row["low"] or 0),
+                    info=int(row["info"] or 0),
+                    duration_seconds=float(row["duration_seconds"]),
+                    peak_rss_mb=float(row["peak_rss_mb"]),
+                )
+            )
+        return summaries
+
+    def delete_scan(self, scan_id: str) -> None:
+        with self.connect() as connection:
+            connection.execute("DELETE FROM findings WHERE scan_id = ?", (scan_id,))
+            connection.execute("DELETE FROM patches WHERE scan_id = ?", (scan_id,))
+            connection.execute("DELETE FROM scans WHERE scan_id = ?", (scan_id,))
+
+    # -- findings ----------------------------------------------------------
+    def get_finding(self, finding_id: str) -> dict | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT f.payload, f.scan_id, s.target_path FROM findings f "
+                "JOIN scans s ON s.scan_id = f.scan_id WHERE f.finding_id = ? "
+                "ORDER BY s.created_at DESC LIMIT 1",
+                (finding_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "finding": UnifiedFinding.model_validate_json(row["payload"]),
+            "scan_id": row["scan_id"],
+            "target_path": row["target_path"],
+        }
+
+    def update_finding(self, finding: UnifiedFinding, scan_id: str | None = None) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                "UPDATE findings SET payload = ?, severity = ?, category = ?, source = ?, file_path = ?, "
+                "start_line = ? WHERE finding_id = ? AND scan_id = COALESCE(?, scan_id)",
+                (
+                    finding.model_dump_json(),
+                    finding.severity.value,
+                    finding.category,
+                    finding.source.value,
+                    finding.evidence.file_path,
+                    int(finding.evidence.start_line),
+                    finding.finding_id,
+                    scan_id,
+                ),
+            )
+
+    # -- patches -----------------------------------------------------------
+    def save_patch(self, patch: PatchProposal, scan_id: str) -> None:
+        now = _utc_now()
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO patches (patch_id, finding_id, scan_id, file_path, unified_diff, generator,
+                                     status, validation_summary, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(patch_id) DO UPDATE SET
+                    status = excluded.status,
+                    validation_summary = excluded.validation_summary,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    patch.patch_id,
+                    patch.finding_id,
+                    scan_id,
+                    patch.file_path,
+                    patch.unified_diff,
+                    patch.generator,
+                    patch.status,
+                    patch.validation_summary,
+                    now,
+                    now,
+                ),
+            )
+
+    def get_patch(self, patch_id: str) -> dict | None:
+        with self.connect() as connection:
+            row = connection.execute("SELECT * FROM patches WHERE patch_id = ?", (patch_id,)).fetchone()
+        if row is None:
+            return None
+        return dict(row)
+
+    def list_patches_for_scan(self, scan_id: str) -> list[dict]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT * FROM patches WHERE scan_id = ? ORDER BY created_at DESC", (scan_id,)
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def update_patch(
+        self, patch_id: str, status: str, validation_summary: str | None = None, finding_id: str | None = None
+    ) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                "UPDATE patches SET status = ?, validation_summary = COALESCE(?, validation_summary), "
+                "updated_at = ? WHERE patch_id = ?",
+                (status, validation_summary, _utc_now(), patch_id),
+            )
+        if finding_id:
+            stored = self.get_finding(finding_id)
+            patch_row = self.get_patch(patch_id)
+            if stored is not None and patch_row is not None:
+                finding: UnifiedFinding = stored["finding"]
+                if finding.patch_proposal is None:
+                    proposal = PatchProposal(
+                        patch_id=patch_row["patch_id"],
+                        finding_id=patch_row["finding_id"],
+                        file_path=patch_row["file_path"],
+                        unified_diff=patch_row["unified_diff"],
+                        generator=patch_row["generator"],
+                        status=patch_row["status"],
+                        validation_summary=patch_row["validation_summary"],
+                    )
+                else:
+                    proposal = finding.patch_proposal.model_copy(
+                        update={"status": status, "validation_summary": validation_summary}
+                    )
+                self.update_finding(
+                    finding.model_copy(update={"patch_proposal": proposal}), scan_id=stored["scan_id"]
+                )
+
+    # -- validation logs ---------------------------------------------------
+    def log_validation(self, patch_id: str, stage: str, ok: bool, detail: str = "") -> None:
+        with self.connect() as connection:
+            connection.execute(
+                "INSERT INTO validation_logs (patch_id, stage, ok, detail, created_at) VALUES (?, ?, ?, ?, ?)",
+                (patch_id, stage, 1 if ok else 0, detail[:4000], _utc_now()),
+            )
+
+    def get_validation_logs(self, patch_id: str) -> list[dict]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT stage, ok, detail, created_at FROM validation_logs WHERE patch_id = ? ORDER BY id ASC",
+                (patch_id,),
+            ).fetchall()
+        return [
+            {"stage": row["stage"], "ok": bool(row["ok"]), "detail": row["detail"], "created_at": row["created_at"]}
+            for row in rows
+        ]

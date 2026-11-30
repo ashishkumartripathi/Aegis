@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "codeguard-ai"
+version = "0.1.0"
+description = "Local-first, hybrid, explainable Python security intelligence platform"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "CodeGuard AI" }]
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.27",
+  "pydantic>=2.0",
+  "bandit>=1.7.7",
+  "pip-audit>=2.7",
+  "libcst>=1.1",
+  "typer>=0.12",
+  "rich>=13.7",
+  "httpx>=0.26",
+  "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "pytest-timeout>=2.2",
+]
+
+[project.scripts]
+codeguard = "cli.main:app"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["backend*", "cli*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+timeout = 600
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"

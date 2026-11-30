@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .card {
+    @apply rounded-xl border border-slate-200/80 bg-white/80 shadow-sm backdrop-blur
+           dark:border-slate-800 dark:bg-ink-900/70;
+  }
+
+  .label {
+    @apply text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400;
+  }
+
+  .btn {
+    @apply inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/70 disabled:cursor-not-allowed
+           disabled:opacity-50;
+  }
+
+  .btn-primary {
+    @apply btn bg-cyan-500 text-ink-950 hover:bg-cyan-400;
+  }
+
+  .btn-ghost {
+    @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50
+           dark:border-slate-700 dark:bg-ink-850 dark:text-slate-200 dark:hover:bg-ink-800;
+  }
+
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-sm text-slate-900
+           placeholder:text-slate-400 focus:border-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/20
+           dark:border-slate-700 dark:bg-ink-950 dark:text-slate-100 dark:placeholder:text-slate-500;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold uppercase
+           tracking-wide ring-1 ring-inset;
+  }
+}
+
+/* diff + code rendering */
+.code-line {
+  display: block;
+  white-space: pre;
+  padding: 0 12px;
+  font-variant-ligatures: none;
+}
+
+.code-gutter {
+  user-select: none;
+  color: #64748b;
+  padding-right: 12px;
+}
+
+.code-vulnerable {
+  background: rgba(239, 68, 68, 0.16);
+  box-shadow: inset 3px 0 0 #ef4444;
+}
+
+.diff-add {
+  background: rgba(34, 197, 94, 0.14);
+  color: #86efac;
+}
+
+.diff-del {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+}
+
+.diff-meta {
+  color: #7dd3fc;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.4);
+  border-radius: 999px;
+}
