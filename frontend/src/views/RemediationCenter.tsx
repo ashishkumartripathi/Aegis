@@ -73,7 +73,7 @@ function PatchCard({
             </span>
           </div>
           <p className="mt-2 font-mono text-[12px] font-semibold text-heading">{patch.file_path}</p>
-          <p className="mt-0.5 font-mono text-[10px] text-muted">patch {patch.patch_id.slice(0, 8)}</p>
+          <p className="mt-0.5 font-mono text-[11px] text-muted">patch {patch.patch_id.slice(0, 8)}</p>
         </div>
       </header>
 
@@ -90,7 +90,7 @@ function PatchCard({
                   {assessment.taint_sources.slice(0, 4).map((source) => (
                     <span
                       key={source}
-                      className="rounded border border-info-border bg-info-tint px-1.5 py-0.5 font-mono text-[10px] text-info-fg"
+                      className="rounded border border-info-border bg-info-tint px-1.5 py-0.5 font-mono text-[11px] text-info-fg"
                     >
                       {source}
                     </span>
@@ -100,7 +100,7 @@ function PatchCard({
             </div>
             <div>
               <p className="label mb-1">Call chain</p>
-              <p className="flex items-start gap-1 font-mono text-[10px] leading-relaxed text-body">
+              <p className="flex items-start gap-1 font-mono text-[11px] leading-relaxed text-body">
                 <GitBranch className="mt-0.5 h-3 w-3 shrink-0 text-sky" />
                 {assessment.call_chain.length > 0 ? assessment.call_chain.join(" → ") : "direct call"}
               </p>
@@ -198,7 +198,7 @@ export default function RemediationCenter({ run, busy, onApprove, onReject }: Pr
         <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
           <Wrench className="h-6 w-6 text-accent" />
         </div>
-        <h2 className="text-base font-bold text-heading">Nothing to remediate yet</h2>
+        <h2 className="font-display text-base font-bold tracking-[-0.02em] text-heading">Nothing to remediate yet</h2>
         <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">
           Run the agent first. Proposed fixes land here with their exploitability evidence and a diff you can
           approve or reject.
@@ -216,7 +216,7 @@ export default function RemediationCenter({ run, busy, onApprove, onReject }: Pr
     <div className="space-y-4">
       <header className="card flex flex-wrap items-center justify-between gap-3 p-4">
         <div>
-          <h2 className="text-sm font-bold text-heading">Remediation Center</h2>
+          <h2 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Remediation Center</h2>
           <p className="text-[11px] text-muted">
             {run.proposed_patches.length} proposal(s) · {pending.length} awaiting approval ·{" "}
             {run.verified_patch_ids.length} verified

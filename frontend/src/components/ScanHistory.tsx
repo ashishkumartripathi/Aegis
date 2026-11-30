@@ -14,7 +14,7 @@ export default function ScanHistory({ scans, activeScanId, busy, onOpen, onRefre
   return (
     <section className="card animate-fade-up p-4">
       <header className="mb-3 flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-sm font-bold text-heading">
+        <h3 className="flex items-center gap-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">
           <History className="h-4 w-4 text-flame" /> Scan history
         </h3>
         <button
@@ -47,14 +47,14 @@ export default function ScanHistory({ scans, activeScanId, busy, onOpen, onRefre
                 >
                   <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onOpen(scan.scan_id)}>
                     <p className="truncate font-mono text-[11px] text-body">{scan.target_path}</p>
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
+                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
                       <span className="font-mono font-bold uppercase tracking-wide text-heading">
                         {scan.scan_id.slice(0, 8)}
                       </span>
                       <span>·</span>
                       <span>{new Date(scan.created_at).toLocaleString()}</span>
                     </p>
-                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                    <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                       <span className="rounded border border-line bg-surface px-1.5 py-0.5 font-semibold text-heading">
                         {scan.total_findings} findings
                       </span>

@@ -218,7 +218,7 @@ export default function FindingDetailModal({ finding, onClose, onFindingChange }
               onChange={(event) => setNote(event.target.value)}
             />
             {feedback && (
-              <p className="mt-1.5 font-mono text-[10px] text-muted">
+              <p className="mt-1.5 font-mono text-[11px] text-muted">
                 {feedback.pillar} · {feedback.rule_id} · fingerprint {feedback.fingerprint}
               </p>
             )}

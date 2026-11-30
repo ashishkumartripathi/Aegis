@@ -85,7 +85,7 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
                 onClick={() => setPillar(key)}
                 aria-pressed={active}
                 title={key === "all" ? "Both pillars" : `${count} ${key} findings`}
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.08em] transition ${
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] transition ${
                   active
                     ? key === "verify"
                       ? "bg-[#F58220] text-[#0B2559]"
@@ -154,7 +154,7 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
               ].map((heading) => (
                 <th
                   key={heading}
-                  className="whitespace-nowrap px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-heading"
+                  className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-heading"
                 >
                   {heading}
                 </th>
@@ -186,7 +186,7 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
                       {finding.severity}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-body">
+                  <td className="px-3 py-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-body">
                     {finding.confidence}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2.5">
@@ -194,7 +194,7 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
                       <span className={`h-1.5 w-1.5 rounded-full ${PILLAR_STYLES[finding.pillar].dot}`} />
                       {finding.pillar}
                     </span>
-                    <span className="mt-0.5 block font-mono text-[10px] text-info-fg">{finding.source}</span>
+                    <span className="mt-0.5 block font-mono text-[11px] text-info-fg">{finding.source}</span>
                   </td>
                   {showExploitability && (
                     <td className="whitespace-nowrap px-3 py-2.5">
@@ -205,7 +205,7 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
                     <p className="font-semibold text-heading">{finding.title}</p>
                     <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">{finding.description}</p>
                   </td>
-                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-body">
+                  <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[12.5px] text-body">
                     {finding.evidence.file_path}
                     <span className="text-muted">:</span>
                     {finding.evidence.start_line}
@@ -217,7 +217,7 @@ export default function FindingsTable({ findings, onSelect, selectedId, assessme
                     <div className="flex items-center justify-end gap-1">
                       {finding.patch_proposal && (
                         <span
-                          className="rounded border border-warn-border bg-warn-tint px-1.5 py-0.5 text-[10px] font-bold uppercase text-warn-fg"
+                          className="rounded border border-warn-border bg-warn-tint px-1.5 py-0.5 text-[11px] font-bold uppercase text-warn-fg"
                           title={`patch ${finding.patch_proposal.status}`}
                         >
                           {finding.patch_proposal.status}

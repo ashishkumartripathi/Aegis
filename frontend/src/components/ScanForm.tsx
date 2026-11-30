@@ -28,7 +28,7 @@ export default function ScanForm({ onScan, busy, progress }: Props) {
     <form onSubmit={submit} className="card animate-fade-up p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-heading">Scan launcher</h2>
+          <h2 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Scan launcher</h2>
           <p className="text-[11px] text-muted">Deterministic engine · no code is imported or executed</p>
         </div>
         <span className="pill-sky">

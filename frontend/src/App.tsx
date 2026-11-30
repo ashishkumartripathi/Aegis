@@ -233,7 +233,7 @@ export default function App() {
                 <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-flame ring-2 ring-surface" />
               </div>
               <div>
-                <h1 className="text-xl font-bold tracking-tight text-heading">
+                <h1 className="font-display text-xl font-bold tracking-[-0.02em] text-heading">
                   CodeGuard<span className="text-flame"> AI</span>
                 </h1>
                 <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
@@ -317,7 +317,7 @@ export default function App() {
 
               <section className="card p-4">
                 <header className="mb-3 flex items-center justify-between">
-                  <h3 className="flex items-center gap-2 text-sm font-bold text-heading">
+                  <h3 className="flex items-center gap-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">
                     <Bot className="h-4 w-4 text-flame" /> Agent runs
                   </h3>
                   <span className="badge border-line bg-slate-50 text-muted dark:bg-slate-500/10">
@@ -340,7 +340,7 @@ export default function App() {
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono text-[10px] font-bold uppercase text-heading">
+                            <span className="font-mono text-[11px] font-bold uppercase text-heading">
                               {run.run_id.slice(0, 8)}
                             </span>
                             <span
@@ -350,7 +350,7 @@ export default function App() {
                             </span>
                           </div>
                           <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-body">{run.goal}</p>
-                          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
+                          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
                             <span className="font-mono">
                               health {run.initial_health_score} → {run.current_health_score}
                             </span>

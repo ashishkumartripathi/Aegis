@@ -51,7 +51,7 @@ function LearningCard() {
     <section className="card p-4">
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="flex items-center gap-2 text-sm font-bold text-heading">
+          <h3 className="flex items-center gap-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">
             <GraduationCap className="h-4 w-4 text-sky" /> Continuous learning &amp; dataset health
           </h3>
           <p className="mt-0.5 max-w-xl text-[11px] leading-relaxed text-muted">
@@ -76,13 +76,13 @@ function LearningCard() {
           {rows.map((row) => (
             <div key={row.label} className="rounded-lg border border-line bg-surface p-2.5">
               <dt className="label">{row.label}</dt>
-              <dd className="mt-1 font-mono text-lg font-bold text-heading">{row.value}</dd>
+              <dd className="mt-1 font-mono font-display text-lg font-bold tracking-[-0.02em] text-heading">{row.value}</dd>
             </div>
           ))}
         </dl>
       )}
 
-      <p className="mt-2 font-mono text-[10px] text-muted">
+      <p className="mt-2 font-mono text-[11px] text-muted">
         {stats?.last_recorded_at
           ? `last verdict ${new Date(stats.last_recorded_at).toLocaleString()}`
           : "no verdict recorded yet — use Confirm issue / False positive on any finding"}
@@ -98,7 +98,7 @@ export default function SecurityReport({ run, report }: Props) {
         <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
           <FileText className="h-6 w-6 text-accent" />
         </div>
-        <h2 className="text-base font-bold text-heading">No audit to report yet</h2>
+        <h2 className="font-display text-base font-bold tracking-[-0.02em] text-heading">No audit to report yet</h2>
         <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">
           The security report is generated from a completed agent run: initial → current health, verified
           fixes with before/after proof, accepted risks and the full decision log.
@@ -130,9 +130,9 @@ export default function SecurityReport({ run, report }: Props) {
       <section className="card p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-heading">Security report</h2>
+            <h2 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Security report</h2>
             <p className="mt-0.5 max-w-2xl text-[11px] leading-relaxed text-muted">{run.goal}</p>
-            <p className="mt-1 font-mono text-[10px] text-muted">
+            <p className="mt-1 font-mono text-[11px] text-muted">
               {run.target_path} · run {run.run_id.slice(0, 8)}
               {run.post_scan_id ? ` · post-patch scan ${run.post_scan_id.slice(0, 8)}` : ""}
             </p>
@@ -154,12 +154,12 @@ export default function SecurityReport({ run, report }: Props) {
         <div className="mt-4 flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface-alt p-4">
           <div>
             <p className="label">Initial health</p>
-            <p className="font-mono text-3xl font-bold text-heading">{run.initial_health_score}</p>
+            <p className="metric text-3xl text-heading">{run.initial_health_score}</p>
           </div>
           <ArrowRight className="h-5 w-5 text-muted" />
           <div>
             <p className="label">Current health</p>
-            <p className="font-mono text-3xl font-bold text-[#F58220]">{run.current_health_score}</p>
+            <p className="metric text-3xl text-[#F58220]">{run.current_health_score}</p>
           </div>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <span
@@ -187,14 +187,14 @@ export default function SecurityReport({ run, report }: Props) {
           ].map((item) => (
             <div key={item.label} className="rounded-lg border border-line bg-surface p-2.5">
               <dt className="label">{item.label}</dt>
-              <dd className="mt-1 font-mono text-lg font-bold text-heading">{item.value}</dd>
+              <dd className="mt-1 font-mono font-display text-lg font-bold tracking-[-0.02em] text-heading">{item.value}</dd>
             </div>
           ))}
         </dl>
       </section>
 
       <section className="card p-4">
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-bold text-heading">
+        <h3 className="mb-3 flex items-center gap-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">
           <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> Verified fixes
         </h3>
         {applied.length === 0 ? (
@@ -215,7 +215,7 @@ export default function SecurityReport({ run, report }: Props) {
                   <p className="mt-1.5 text-[11px] leading-relaxed text-body">
                     {assessment?.attack_path_summary ?? "Fix verified by sandbox validation and re-scan."}
                   </p>
-                  <p className="mt-1 font-mono text-[10px] text-muted">{patch.validation_summary}</p>
+                  <p className="mt-1 font-mono text-[11px] text-muted">{patch.validation_summary}</p>
                 </li>
               );
             })}
@@ -225,7 +225,7 @@ export default function SecurityReport({ run, report }: Props) {
 
       <section className="card overflow-hidden">
         <header className="border-b border-line p-4">
-          <h3 className="flex items-center gap-2 text-sm font-bold text-heading">
+          <h3 className="flex items-center gap-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">
             <ShieldAlert className="h-4 w-4 text-flame" /> Unresolved / accepted risks
           </h3>
           <p className="mt-0.5 text-[11px] text-muted">
@@ -247,7 +247,7 @@ export default function SecurityReport({ run, report }: Props) {
                   {["Severity", "Verdict", "Location", "Risk", "Remediation"].map((heading) => (
                     <th
                       key={heading}
-                      className="whitespace-nowrap px-3 py-2 text-[10px] font-bold uppercase tracking-[0.1em] text-heading"
+                      className="whitespace-nowrap px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-heading"
                     >
                       {heading}
                     </th>
@@ -270,11 +270,11 @@ export default function SecurityReport({ run, report }: Props) {
                       <td className="whitespace-nowrap px-3 py-2.5">
                         <ExploitabilityBadge assessment={assessment} />
                       </td>
-                      <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-body">
+                      <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[12.5px] text-body">
                         {finding.evidence.file_path}
                         <span className="text-muted">:</span>
                         {finding.evidence.start_line}
-                        <span className="ml-1 text-[10px] text-muted">{finding.evidence.rule_id}</span>
+                        <span className="ml-1 text-[11px] text-muted">{finding.evidence.rule_id}</span>
                       </td>
                       <td className="px-3 py-2.5">
                         <p className="font-semibold text-heading">{finding.title}</p>
@@ -312,7 +312,7 @@ export default function SecurityReport({ run, report }: Props) {
 
       <section className="card overflow-hidden">
         <header className="border-b border-line p-4">
-          <h3 className="text-sm font-bold text-heading">Agent decision audit log</h3>
+          <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Agent decision audit log</h3>
           <p className="text-[11px] text-muted">
             {run.steps.length} recorded decisions, each with its tool, evidence and permission state.
           </p>
@@ -324,7 +324,7 @@ export default function SecurityReport({ run, report }: Props) {
                 {["#", "Phase", "Action", "Tool", "Status", "Time"].map((heading) => (
                   <th
                     key={heading}
-                    className="whitespace-nowrap px-3 py-2 text-[10px] font-bold uppercase tracking-[0.1em] text-heading"
+                    className="whitespace-nowrap px-3 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-heading"
                   >
                     {heading}
                   </th>
@@ -339,11 +339,11 @@ export default function SecurityReport({ run, report }: Props) {
                     {PHASE_LABELS[step.phase]}
                   </td>
                   <td className="px-3 py-2 text-body">{step.current_action}</td>
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[10px] text-info-fg">
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-info-fg">
                     {step.tool_selected ?? "—"}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 uppercase text-muted">{step.status}</td>
-                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[10px] text-muted">
+                  <td className="whitespace-nowrap px-3 py-2 font-mono text-[11px] text-muted">
                     {new Date(step.timestamp).toLocaleTimeString()}
                   </td>
                 </tr>

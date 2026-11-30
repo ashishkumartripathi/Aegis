@@ -54,7 +54,7 @@ export default function GuardianStream({ refreshKey = 0 }: { refreshKey?: number
     <section className="card animate-fade-up overflow-hidden">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-4">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-heading">
+          <h2 className="flex items-center gap-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">
             <Activity className="h-4 w-4 text-flame" /> Live guardian stream
           </h2>
           <p className="text-[11px] text-muted">
@@ -99,17 +99,17 @@ export default function GuardianStream({ refreshKey = 0 }: { refreshKey?: number
             coding agent appears here within seconds. Each row is one auditable decision — nothing is written to
             your repository by CodeGuard.
           </p>
-          <pre className="mx-auto mt-3 w-fit rounded-lg border border-line bg-code-bg px-3 py-2 text-left font-mono text-[10px] text-body">
+          <pre className="code-block mx-auto mt-3 w-fit px-3 py-2 text-left text-[12px] text-body">
             {EXAMPLE_COMMAND}
           </pre>
         </div>
       ) : (
-        <ul className="max-h-[340px] divide-y divide-[color:var(--line)] overflow-y-auto">
+        <ul className="log-panel max-h-[340px] overflow-y-auto rounded-none border-0 border-t border-[color:var(--code-border)]">
           {events.map((event) => {
             const Icon = DECISION_ICON[event.decision];
             const style = GUARDIAN_STYLES[event.decision];
             return (
-              <li key={event.event_id} className="flex items-start gap-3 bg-surface px-4 py-2.5">
+              <li key={event.event_id} className="log-row flex items-start gap-3 px-4 py-2.5">
                 <span className={`mt-0.5 badge ${style.badge}`}>
                   <Icon className="h-3 w-3" />
                   {style.label}
@@ -125,22 +125,26 @@ export default function GuardianStream({ refreshKey = 0 }: { refreshKey?: number
                       {event.hook.replace("_", "-")}
                     </span>
                     {event.target_file && (
-                      <span className="font-mono text-[10px] text-body">{event.target_file}</span>
+                      <span className="tech path-scroll max-w-[220px] text-[11.5px]">{event.target_file}</span>
                     )}
                   </p>
-                  <p className="mt-0.5 text-[11px] leading-relaxed text-body">{event.reason}</p>
+                  <p className="mt-0.5 text-[12.5px] leading-[1.55] text-body">{event.reason}</p>
                   {event.evidence.length > 0 && (
-                    <p className="mt-0.5 line-clamp-1 font-mono text-[10px] text-muted">
+                    <p className="mt-0.5 line-clamp-1 font-mono text-[11px] text-muted">
                       {event.evidence[0]}
                     </p>
                   )}
                 </div>
                 <div className="shrink-0 text-right">
-                  <p className="flex items-center justify-end gap-1 font-mono text-[10px] text-muted">
+                  <p className="tabular flex items-center justify-end gap-1 font-mono text-[11px] text-muted">
                     <Clock className="h-3 w-3" />
                     {new Date(event.created_at).toLocaleTimeString()}
                   </p>
-                  <p className="mt-0.5 font-mono text-[10px] uppercase text-muted">{event.risk_level}</p>
+                  <p className="mt-0.5 flex items-center justify-end gap-1.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+                    <span>{event.risk_level}</span>
+                    <span className="text-[color:var(--code-border)]">|</span>
+                    <span className="tabular normal-case text-info-fg">{event.latency_ms.toFixed(2)}ms</span>
+                  </p>
                 </div>
               </li>
             );

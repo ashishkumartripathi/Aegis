@@ -348,6 +348,9 @@ class GuardianEvent(BaseModel):
     reason: str
     evidence: list[str] = Field(default_factory=list)
     findings_count: int = 0
+    # How long the hook took. Shown in the live stream so a slow post-tool scan
+    # is visible instead of silently stalling the agent.
+    latency_ms: float = 0.0
     created_at: datetime
 
 

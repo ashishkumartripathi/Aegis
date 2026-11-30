@@ -51,8 +51,8 @@ export default function SeverityCharts({ report, theme }: { report: ScanReport; 
     <section className="grid gap-3 lg:grid-cols-[1.55fr_1fr]">
       <div className="card p-4">
         <header className="mb-1 flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-bold text-heading">Severity × confidence</h3>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">volume by class</span>
+          <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Severity × confidence</h3>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">volume by class</span>
         </header>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">
@@ -82,8 +82,8 @@ export default function SeverityCharts({ report, theme }: { report: ScanReport; 
 
       <div className="card p-4">
         <header className="mb-1 flex items-baseline justify-between gap-2">
-          <h3 className="text-sm font-bold text-heading">Scanner source</h3>
-          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted">attribution</span>
+          <h3 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Scanner source</h3>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">attribution</span>
         </header>
         <div className="h-60">
           <ResponsiveContainer width="100%" height="100%">

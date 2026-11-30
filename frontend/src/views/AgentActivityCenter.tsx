@@ -67,7 +67,7 @@ function EvidenceChip({ value }: { value: string }) {
       type="button"
       onClick={copy}
       title={looksLikeLocation ? "Copy file:line reference" : "Copy evidence"}
-      className={`inline-flex max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left font-mono text-[10px] transition ${
+      className={`inline-flex max-w-full items-center gap-1 rounded border px-1.5 py-0.5 text-left font-mono text-[11px] transition ${
         looksLikeLocation
           ? "border-info-border bg-info-tint text-info-fg hover:bg-info-tint/70"
           : "border-line bg-slate-50 text-body hover:bg-row-hover dark:bg-slate-500/10 dark:text-slate-300"
@@ -92,7 +92,7 @@ function StepCard({ step, onOpenRemediation }: { step: AgentStepTrace; onOpenRem
           </span>
           <StepStatusChip step={step} />
         </div>
-        <span className="flex items-center gap-1 font-mono text-[10px] text-muted">
+        <span className="flex items-center gap-1 font-mono text-[11px] text-muted">
           <Clock className="h-3 w-3" />
           {new Date(step.timestamp).toLocaleTimeString()}
         </span>
@@ -183,7 +183,7 @@ export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
           <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
             <Bot className="h-6 w-6 text-accent" />
           </div>
-          <h2 className="text-base font-bold text-heading">No agent run yet</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.02em] text-heading">No agent run yet</h2>
           <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-muted">
             Launch the agent from the Security Dashboard. Every decision it makes — tool choice, evidence,
             next action and permission requests — will be recorded here.
@@ -203,7 +203,7 @@ export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
       <aside className="space-y-3">
         <section className="card p-4">
           <header className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-heading">Investigation plan</h2>
+            <h2 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Investigation plan</h2>
             <span className="badge border-line bg-slate-50 text-muted dark:bg-slate-500/10">
               {run.plan.filter((t) => t.status === "completed").length}/{run.plan.length}
             </span>
@@ -219,7 +219,7 @@ export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
                     <p className="text-xs font-semibold leading-snug text-body">{task.title}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
                       <span className={`badge ${PRIORITY_STYLE[task.priority]}`}>{task.priority}</span>
-                      <span className="font-mono text-[10px] uppercase text-muted">{task.status}</span>
+                      <span className="font-mono text-[11px] uppercase text-muted">{task.status}</span>
                     </div>
                     <p className="mt-1 text-[11px] leading-relaxed text-muted">{task.rationale}</p>
                   </div>
@@ -230,7 +230,7 @@ export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
         </section>
 
         <section className="card p-4">
-          <h2 className="mb-2 text-sm font-bold text-heading">Run facts</h2>
+          <h2 className="mb-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">Run facts</h2>
           <dl className="space-y-1.5 text-[11px]">
             <div className="flex justify-between gap-2">
               <dt className="text-muted">Status</dt>
@@ -251,14 +251,14 @@ export default function AgentActivityCenter({ run, onOpenRemediation }: Props) {
               <dd className="font-mono text-body">{run.proposed_patches.length}</dd>
             </div>
           </dl>
-          <p className="mt-2 border-t border-line pt-2 font-mono text-[10px] text-muted">{run.run_id.slice(0, 8)}</p>
+          <p className="mt-2 border-t border-line pt-2 font-mono text-[11px] text-muted">{run.run_id.slice(0, 8)}</p>
         </section>
       </aside>
 
       <section className="space-y-3">
         <header className="card flex flex-wrap items-center justify-between gap-2 p-4">
           <div>
-            <h2 className="text-sm font-bold text-heading">Step-by-step decision feed</h2>
+            <h2 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Step-by-step decision feed</h2>
             <p className="text-[11px] text-muted">
               Every step answers: what happened, which tool, what evidence, what next, and does it need you.
             </p>

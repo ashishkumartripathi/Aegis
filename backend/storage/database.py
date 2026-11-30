@@ -23,7 +23,14 @@ from backend.schemas.contracts import (
 )
 
 DEFAULT_DB_FILENAME = "codeguard.db"
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+
+# Additive migrations for databases created by an earlier schema. Each entry is
+# (table, column, declaration); `CREATE TABLE IF NOT EXISTS` cannot add columns
+# to a file that already exists, and dropping user data is never acceptable.
+COLUMN_MIGRATIONS: tuple[tuple[str, str, str], ...] = (
+    ("guardian_events", "latency_ms", "REAL NOT NULL DEFAULT 0"),
+)
 
 
 def default_db_path() -> Path:
@@ -154,6 +161,7 @@ CREATE TABLE IF NOT EXISTS guardian_events (
     reason TEXT NOT NULL,
     evidence_json TEXT NOT NULL DEFAULT '[]',
     findings_count INTEGER NOT NULL DEFAULT 0,
+    latency_ms REAL NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_guardian_created ON guardian_events (created_at DESC);
@@ -188,6 +196,13 @@ class Database:
     def init(self) -> None:
         with self.connect() as connection:
             connection.executescript(SCHEMA)
+            for table, column, declaration in COLUMN_MIGRATIONS:
+                existing = {
+                    row["name"]
+                    for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+                }
+                if column not in existing:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
             connection.execute(
                 "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 ("schema_version", str(SCHEMA_VERSION)),
@@ -622,8 +637,9 @@ class Database:
             connection.execute(
                 """
                 INSERT INTO guardian_events (event_id, session_id, agent, hook, tool_name, target_file,
-                                             decision, risk_level, reason, evidence_json, findings_count, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                             decision, risk_level, reason, evidence_json, findings_count,
+                                             latency_ms, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(event_id) DO NOTHING
                 """,
                 (
@@ -638,6 +654,7 @@ class Database:
                     event.reason[:2000],
                     json.dumps(event.evidence),
                     int(event.findings_count),
+                    float(getattr(event, "latency_ms", 0.0) or 0.0),
                     event.created_at.isoformat(),
                 ),
             )

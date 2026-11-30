@@ -438,6 +438,7 @@ class GuardianEngine:
             reason=decision.reason,
             evidence=decision.evidence,
             findings_count=findings_count,
+            latency_ms=decision.latency_ms,
             created_at=_now(),
         )
         if self.db is not None:

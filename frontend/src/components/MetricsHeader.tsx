@@ -37,7 +37,7 @@ function MetricCard({
         <span className="label">{label}</span>
       </div>
       <p
-        className={`mt-2 font-mono text-2xl font-bold tracking-tight ${valueClass ?? ACCENT_TEXT[accent]}`}
+        className={`metric mt-2 text-2xl ${valueClass ?? ACCENT_TEXT[accent]}`}
       >
         {value}
       </p>
@@ -76,7 +76,7 @@ export default function MetricsHeader({ report }: { report: ScanReport }) {
         accent="sky"
       />
       <MetricCard
-        icon={<span className="text-[10px] font-bold text-red-600">▲</span>}
+        icon={<span className="text-[11px] font-bold text-red-600">▲</span>}
         label="Critical / High"
         value={
           <>

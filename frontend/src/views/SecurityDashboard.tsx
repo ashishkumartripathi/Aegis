@@ -67,7 +67,7 @@ export default function SecurityDashboard({
       <section className="card animate-fade-up p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="flex items-center gap-2 text-sm font-bold text-heading">
+            <h2 className="flex items-center gap-2 font-display text-sm font-bold tracking-[-0.02em] text-heading">
               <Bot className="h-4 w-4 text-flame" /> Autonomous security engineer
             </h2>
             <p className="text-[11px] text-muted">
@@ -232,7 +232,7 @@ export default function SecurityDashboard({
           <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
             <Terminal className="h-6 w-6 text-accent" />
           </div>
-          <h2 className="text-base font-bold text-heading">Point CodeGuard at a local repository</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.02em] text-heading">Point CodeGuard at a local repository</h2>
           <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-muted">
             Launch the agent to scan, reason about exploitability and propose verified fixes — or run the
             deterministic scanners alone. Nothing leaves your machine in offline mode.

@@ -118,9 +118,52 @@ body {
   margin: 0;
   background-color: var(--page);
   color: var(--body);
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-feature-settings: "cv05" 1, "ss01" 1;
+}
+
+/* ---------------------------------------------------------------------------
+   Type hierarchy: geometric headings, mono technical labels, tabular numbers.
+   Declared in the base layer so a component never has to repeat tracking or
+   font-variant rules, and any utility class in markup still wins when needed.
+--------------------------------------------------------------------------- */
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: "Plus Jakarta Sans", Inter, sans-serif;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+
+  /* Table headers are telemetry, not prose. */
+  th {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* Numbers must line up column-to-column: KPIs, health scores, counts, ms. */
+  code,
+  kbd,
+  pre,
+  samp,
+  .font-mono,
+  .tabular,
+  time {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
 }
 
 /* 24px engineering grid + two radial corner washes */
@@ -143,14 +186,41 @@ body {
     box-shadow: var(--shadow-card);
   }
 
+  /* Micro-label: mono, uppercase, 0.06em — the console's smallest voice. */
   .label {
-    @apply text-[11px] font-semibold uppercase tracking-[0.14em];
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.06em];
     color: var(--muted);
   }
 
   .mono {
     @apply font-mono;
     font-variant-ligatures: none;
+  }
+
+  /* KPI / health-score numbers: tabular, tight, unambiguous. */
+  .metric {
+    @apply font-mono font-bold tabular;
+    letter-spacing: -0.02em;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* Long paths scroll inside their cell instead of pushing the layout. */
+  .path-scroll {
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: thin;
+    max-width: 100%;
+  }
+
+  /* Technical identifier: file path / rule id / tool name in surrounding prose. */
+  .tech {
+    @apply font-mono text-[12.5px];
+    font-variant-ligatures: none;
+    color: var(--info-fg);
   }
 
   .btn {
@@ -207,7 +277,8 @@ body {
 
   .badge {
     @apply inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5
-           text-[11px] font-semibold uppercase tracking-wide;
+           font-mono text-[11px] font-medium uppercase tracking-[0.06em];
+    font-variant-ligatures: none;
   }
 
   .pill-navy {
@@ -244,7 +315,13 @@ body {
   border: 1px solid var(--code-border);
   border-radius: 0.5rem;
   overflow-x: auto;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
   font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+  /* IDE-style inset edge so code reads as a console, not a prose card. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(11, 37, 89, 0.04);
 }
 
 .code-line {
@@ -271,6 +348,11 @@ body {
   display: block;
   white-space: pre;
   padding: 0 12px;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .diff-add {
@@ -286,6 +368,34 @@ body {
 .diff-meta {
   color: var(--diff-meta);
   font-weight: 600;
+}
+
+/* ---------------------------------------------------------------------------
+   Live log surface (guardian stream, agent telemetry)
+   A crisp 1px frame + code-tinted background separates machine output from the
+   prose cards around it, the way an IDE panel does.
+--------------------------------------------------------------------------- */
+.log-panel {
+  background-color: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 0.5rem;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-size: 12.5px;
+  font-variant-ligatures: none;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.log-row {
+  border-top: 1px solid var(--code-border);
+}
+
+.log-row:first-child {
+  border-top: 0;
+}
+
+.log-row:hover {
+  background-color: var(--row-hover);
 }
 
 /* thin scrollbars that match the palette */

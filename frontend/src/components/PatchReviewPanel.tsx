@@ -52,7 +52,7 @@ function StepRow({ step }: { step: ValidationStep }) {
         <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
       )}
       <div className="min-w-0">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-muted">
+        <p className="font-mono font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted">
           {STEP_LABELS[step.stage] ?? step.stage}
         </p>
         <p className="break-words text-[11px] text-body">{step.detail}</p>
@@ -102,7 +102,7 @@ export default function PatchReviewPanel({ patch, onUpdated }: Props) {
     <div className="rounded-xl border border-line bg-surface-alt p-4">
       <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h4 className="text-sm font-bold text-heading">Proposed patch</h4>
+          <h4 className="font-display text-sm font-bold tracking-[-0.02em] text-heading">Proposed patch</h4>
           <p className="font-mono text-[11px] text-muted">
             {patch.file_path} · generator {patch.generator} ·{" "}
             <span className="font-semibold uppercase text-warn-fg">{patch.status}</span>

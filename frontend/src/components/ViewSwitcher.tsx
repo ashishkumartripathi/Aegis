@@ -43,7 +43,7 @@ export default function ViewSwitcher({ view, onChange, stepCount, pendingApprova
             <span className="whitespace-nowrap">{label}</span>
             {badge > 0 && (
               <span
-                className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] font-bold ${
                   active
                     ? "bg-white/20 text-white"
                     : key === "remediation"
@@ -58,7 +58,7 @@ export default function ViewSwitcher({ view, onChange, stepCount, pendingApprova
         );
       })}
       {agentStatus === "awaiting_approval" && (
-        <span className="ml-1 hidden whitespace-nowrap rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#C2410C] lg:inline">
+        <span className="ml-1 hidden whitespace-nowrap rounded-full border border-[#FDBA74] bg-[#FFF7ED] px-2 py-1 text-[11px] font-bold uppercase tracking-wide text-[#C2410C] lg:inline">
           Awaiting approval
         </span>
       )}

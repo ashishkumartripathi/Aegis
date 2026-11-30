@@ -382,6 +382,7 @@ export interface GuardianEvent {
   reason: string;
   evidence: string[];
   findings_count: number;
+  latency_ms: number;
   created_at: string;
 }
 

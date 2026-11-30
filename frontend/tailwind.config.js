@@ -45,24 +45,23 @@ export default {
         "flame-deep": "#EA580C",
       },
       fontFamily: {
-        sans: [
-          "Inter",
-          "ui-sans-serif",
-          "system-ui",
-          "-apple-system",
-          "Segoe UI",
-          "Roboto",
-          "sans-serif",
-        ],
-        mono: [
-          "JetBrains Mono",
-          "ui-monospace",
-          "SFMono-Regular",
-          "Menlo",
-          "Consolas",
-          "Liberation Mono",
-          "monospace",
-        ],
+        // Body / UI copy.
+        sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+        // Geometric display face for headings and the brand lockup.
+        display: ["Plus Jakarta Sans", "Inter", "sans-serif"],
+        // Every technical identifier: paths, rule ids, diffs, telemetry.
+        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+      },
+      fontSize: {
+        // Developer-console scale. Names avoid collisions with the colour tokens
+        // (`body`, `heading`, `muted` are colours, so they are not reused here).
+        micro: ["11px", { lineHeight: "1.45", letterSpacing: "0.06em" }],
+        caption: ["11.5px", { lineHeight: "1.5", letterSpacing: "0.06em" }],
+        code: ["12.5px", { lineHeight: "1.6" }],
+        copy: ["13.5px", { lineHeight: "1.55" }],
+        lead: ["14px", { lineHeight: "1.55" }],
+        title: ["16px", { lineHeight: "1.35", letterSpacing: "-0.02em" }],
+        "title-lg": ["20px", { lineHeight: "1.25", letterSpacing: "-0.02em" }],
       },
       boxShadow: {
         card: "var(--shadow-card)",
