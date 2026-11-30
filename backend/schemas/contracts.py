@@ -137,12 +137,98 @@ class InvestigateRequest(BaseModel):
     external_ai_consent: bool = False
 
 
+# ---------------------------------------------------------------------------
+# Layer 3: autonomous agent runtime
+# ---------------------------------------------------------------------------
+class AgentGoalRequest(BaseModel):
+    """A goal for the autonomous agent. Offline and AI-off by default."""
+
+    target_path: str
+    goal: str
+    offline_only: bool = True
+    enable_ai: bool = False
+    external_ai_consent: bool = False
+    max_steps: int = Field(default=12, ge=1, le=40)
+
+
+class InvestigationTask(BaseModel):
+    task_id: str
+    title: str
+    priority: Literal["critical", "high", "medium", "low"]
+    status: Literal["pending", "in_progress", "completed", "skipped"] = "pending"
+    target_finding_id: str | None = None
+    rationale: str
+
+
+class ExploitabilityAssessment(BaseModel):
+    finding_id: str
+    verdict: Literal["exploitable", "likely_exploitable", "uncertain", "unlikely_false_positive"]
+    priority_score: int = Field(ge=1, le=100)
+    attack_path_summary: str
+    taint_sources: list[str] = Field(default_factory=list)
+    call_chain: list[str] = Field(default_factory=list)
+    evidence_refs: list[str] = Field(default_factory=list)
+
+
+class AgentStepTrace(BaseModel):
+    """One auditable decision. Answers the five developer observability questions."""
+
+    step_id: str
+    run_id: str
+    step_number: int = Field(ge=1)
+    phase: Literal["understand", "plan", "investigate", "reason", "remediate", "await_approval", "verify"]
+    current_action: str
+    tool_selected: str | None = None
+    tool_rationale: str
+    evidence_discovered: list[str] = Field(default_factory=list)
+    next_planned_action: str
+    requires_permission: bool = False
+    permission_reason: str | None = None
+    status: Literal["running", "completed", "awaiting_approval", "blocked", "failed"]
+    timestamp: datetime
+
+
+class AgentRunState(BaseModel):
+    run_id: str
+    target_path: str
+    goal: str
+    status: Literal["running", "awaiting_approval", "verifying", "completed", "failed"]
+    initial_health_score: int = Field(ge=0, le=100)
+    current_health_score: int = Field(ge=0, le=100)
+    scan_id: str | None = None
+    plan: list[InvestigationTask] = Field(default_factory=list)
+    steps: list[AgentStepTrace] = Field(default_factory=list)
+    assessments: list[ExploitabilityAssessment] = Field(default_factory=list)
+    proposed_patches: list[PatchProposal] = Field(default_factory=list)
+    verified_patch_ids: list[str] = Field(default_factory=list)
+    rejected_patch_ids: list[str] = Field(default_factory=list)
+    unresolved_finding_ids: list[str] = Field(default_factory=list)
+    created_at: datetime
+    updated_at: datetime
+
+
+class AgentApprovalRequest(BaseModel):
+    patch_ids: list[str] = Field(min_length=1)
+
+
+class AgentRejectRequest(BaseModel):
+    patch_ids: list[str] = Field(default_factory=list)
+    reason: str = ""
+
+
 __all__ = [
     "AIInvestigation",
+    "AgentApprovalRequest",
+    "AgentGoalRequest",
+    "AgentRejectRequest",
+    "AgentRunState",
+    "AgentStepTrace",
     "ApprovalRequest",
     "Confidence",
     "Evidence",
+    "ExploitabilityAssessment",
     "InvestigateRequest",
+    "InvestigationTask",
     "PatchApprovalResult",
     "PatchProposal",
     "ScanMetrics",

@@ -299,8 +299,13 @@ def validate_patch(
     after = _scan_source(rel_path, patched, include_secrets=category == "hardcoded-secret")
     target_ids = _target_rule_ids(rule_id)
 
+    # Count-based resolution: line numbers shift when a patch adds imports, and a file
+    # can legitimately contain several instances of the same rule (three secrets in one
+    # module). The target is resolved when fewer instances remain than before, which is
+    # robust to both, and still fails when the patch did nothing.
+    before_target = [item for item in before if item[0] in target_ids]
     remaining = [item for item in after if item[0] in target_ids]
-    target_resolved = not remaining
+    target_resolved = len(remaining) < len(before_target)
 
     before_counts: dict[tuple[str, str], int] = {}
     for rid, cat, _line in before:
@@ -320,9 +325,12 @@ def validate_patch(
             "rescan",
             rescan_ok,
             (
-                f"target {rule_id} resolved; no new findings"
+                f"target {rule_id} resolved ({len(before_target)} -> {len(remaining)}); no new findings"
                 if rescan_ok
-                else f"resolved={target_resolved}; new findings={new_findings or 'none'}"
+                else (
+                    f"resolved={target_resolved} ({len(before_target)} -> {len(remaining)}); "
+                    f"new findings={new_findings or 'none'}"
+                )
             ),
         )
     )

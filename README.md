@@ -13,6 +13,36 @@ codeguard serve                                      # API + built dashboard
 
 ---
 
+## Layer 3: the autonomous security engineer
+
+Stage 11 adds a goal-driven agent on top of the scanners, not beside them:
+
+```
+understand -> plan -> investigate -> reason -> remediate -> await_approval -> verify
+```
+
+* **Six audited tools, no shell.** `run_repository_scan`, `ast_trace_variable_origin`,
+  `ast_find_function_callers`, `read_code_window`, `generate_patch_proposal`,
+  `verify_and_apply_patch`.
+* **Deterministic exploitability.** An f-string SQL query or `shell=True` call is only
+  ranked *exploitable* when the argument is traced to an entrypoint
+  (`request.args`, `request_data.get`, webhook payloads). A sink fed by a literal is
+  reported as `unlikely_false_positive` — the fixture contains both cases on purpose.
+* **Policy gate.** Path jail, `max_steps` budget, offline/consent AI checks, and a write
+  gate that pauses the run at `awaiting_approval` with `requires_permission=True`.
+* **Verification is independent.** Approving a patch re-runs syntax checks, tests and a
+  fresh deterministic scan; a patch that does not survive is re-queued, never reported
+  as fixed.
+* **Health score.** 0–100, derived from severity x exploitability, so a verified fix
+  visibly moves the number (demo run: 38 -> 52).
+
+```bash
+curl -X POST localhost:8000/api/agent/runs -H 'content-type: application/json' -d '{
+  "target_path": "/path/to/repo",
+  "goal": "Find critical vulnerabilities, prove exploitability, propose and verify fixes"
+}'
+```
+
 ## Why this exists
 
 Most "AI security tools" ask a model what is vulnerable. That is the wrong authority
@@ -66,6 +96,7 @@ backend/
   ingestion/               path validation, single-pass discovery, safe AST parsing
   analysis/                bandit · gitleaks (+ built-in fallback) · pip-audit · custom AST rules
   intelligence/            dedupe/correlate, evidence extraction, deterministic explainer
+  agent/                   Layer 3: tool registry, policy gate, planner, evaluator, orchestrator
   ai/                      provider gating, redactor, hardened investigator, output validator
   remediation/             LibCST patch generation, approval state machine, atomic writes
   sandbox/                 temp workspace: apply → syntax → pytest → independent re-scan
@@ -76,7 +107,7 @@ backend/
 cli/main.py                scan · history · report · serve · health
 frontend/                  React 18 + TypeScript + Tailwind + Recharts dashboard
 fixtures/                  labelled vulnerable project + clean false-positive control
-tests/                     unit · security · integration (131 tests)
+tests/                     unit · security · integration (156 tests)
 ```
 
 ## Quick start
@@ -144,6 +175,11 @@ Exit codes: `0` clean, `1` findings at or above `--fail-on`, `2` invalid target.
 | POST | `/api/patches/{id}/reject` | reject a proposal |
 | GET | `/api/patches/{id}` | proposal + validation log |
 | GET | `/api/scans/{id}/export?format=json\|html` | downloadable report (HTML fully escaped) |
+| POST | `/api/agent/runs` | run the 7-phase agent loop (stops at the approval gate) |
+| GET | `/api/agent/runs` | run history with health, step and approval counts |
+| GET | `/api/agent/runs/{run_id}` | full run state: plan, steps, assessments, patches |
+| POST | `/api/agent/runs/{run_id}/approve` | `{"patch_ids": [...]}` → sandbox, re-scan, health |
+| POST | `/api/agent/runs/{run_id}/reject` | `{"patch_ids": [...], "reason": "..."}` → accepted risk |
 
 ## Data contract
 
@@ -195,7 +231,7 @@ Any failure leaves the file untouched and records `validation_failed` plus per-s
 ## Tests
 
 ```bash
-pytest -q          # 131 passed: unit + security + integration
+pytest -q          # 156 passed: unit + security + integration
 pytest --cov=backend --cov=cli tests
 ```
 

@@ -1,15 +1,19 @@
 import { useMemo, useState } from "react";
 import { ChevronRight, Filter, Search, Wrench } from "lucide-react";
-import type { Severity, UnifiedFinding } from "../types/contracts";
+import ExploitabilityBadge from "./ExploitabilityBadge";
+import type { ExploitabilityAssessment, Severity, UnifiedFinding } from "../types/contracts";
 import { SEVERITY_ORDER, SEVERITY_STYLES } from "../types/contracts";
 
 interface Props {
   findings: UnifiedFinding[];
   onSelect: (finding: UnifiedFinding) => void;
   selectedId?: string | null;
+  /** When an agent run is active, show its exploitability verdicts. */
+  assessments?: Record<string, ExploitabilityAssessment>;
 }
 
-export default function FindingsTable({ findings, onSelect, selectedId }: Props) {
+export default function FindingsTable({ findings, onSelect, selectedId, assessments }: Props) {
+  const showExploitability = Boolean(assessments && Object.keys(assessments).length > 0);
   const [query, setQuery] = useState("");
   const [severities, setSeverities] = useState<Set<Severity>>(new Set());
   const [onlyPatched, setOnlyPatched] = useState(false);
@@ -102,7 +106,15 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
         <table className="min-w-full text-sm">
           <thead>
             <tr className="bg-head-bg text-left">
-              {["Severity", "Conf", "Source", "Finding", "Location", "CWE"].map((heading) => (
+              {[
+                "Severity",
+                "Conf",
+                "Source",
+                ...(showExploitability ? ["Exploitability"] : []),
+                "Finding",
+                "Location",
+                "CWE",
+              ].map((heading) => (
                 <th
                   key={heading}
                   className="whitespace-nowrap px-3 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-heading"
@@ -143,6 +155,11 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
                   <td className="whitespace-nowrap px-3 py-2.5 font-mono text-[11px] text-info-fg">
                     {finding.source}
                   </td>
+                  {showExploitability && (
+                    <td className="whitespace-nowrap px-3 py-2.5">
+                      <ExploitabilityBadge assessment={assessments?.[finding.finding_id]} showScore />
+                    </td>
+                  )}
                   <td className="px-3 py-2.5">
                     <p className="font-semibold text-heading">{finding.title}</p>
                     <p className="mt-0.5 line-clamp-1 text-[11px] text-muted">{finding.description}</p>
@@ -173,7 +190,7 @@ export default function FindingsTable({ findings, onSelect, selectedId }: Props)
             })}
             {visible.length === 0 && (
               <tr className="bg-surface">
-                <td colSpan={7} className="px-4 py-10 text-center text-sm text-muted">
+                <td colSpan={showExploitability ? 8 : 7} className="px-4 py-10 text-center text-sm text-muted">
                   No findings match the current filters.
                 </td>
               </tr>

@@ -6,12 +6,18 @@ import os
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 
+from backend.agent.memory import AgentMemory
+from backend.agent.orchestrator import AgentOrchestrator
 from backend.ai.investigator import investigate
 from backend.ai.provider import probe_ollama, resolve_provider
 from backend.api.export import render_html, render_json
 from backend.pipeline import run_scan, scanner_health
 from backend.remediation.manager import ApprovalError, PatchManager
 from backend.schemas.contracts import (
+    AgentApprovalRequest,
+    AgentGoalRequest,
+    AgentRejectRequest,
+    AgentRunState,
     ApprovalRequest,
     InvestigateRequest,
     PatchApprovalResult,
@@ -184,3 +190,60 @@ def validation_logs(patch_id: str, db: Database = Depends(get_db)) -> list[dict]
     if db.get_patch(patch_id) is None:
         raise HTTPException(status_code=404, detail="patch not found")
     return db.get_validation_logs(patch_id)
+
+
+# ---------------------------------------------------------------------------
+# autonomous agent runs (Layer 3)
+# ---------------------------------------------------------------------------
+@router.post("/agent/runs", response_model=AgentRunState)
+def launch_agent_run(payload: AgentGoalRequest, db: Database = Depends(get_db)) -> AgentRunState:
+    """Run the 7-phase loop synchronously and persist every step.
+
+    The run stops at ``awaiting_approval``; nothing is written to the repository here.
+    """
+    return AgentOrchestrator(db, payload).run()
+
+
+@router.get("/agent/runs")
+def list_agent_runs(
+    limit: int = Query(default=30, ge=1, le=100), db: Database = Depends(get_db)
+) -> list[dict]:
+    return AgentMemory(db).summaries(limit)
+
+
+@router.get("/agent/runs/{run_id}", response_model=AgentRunState)
+def get_agent_run(run_id: str, db: Database = Depends(get_db)) -> AgentRunState:
+    loaded = AgentMemory(db).load(run_id)
+    if loaded is None:
+        raise HTTPException(status_code=404, detail="unknown agent run")
+    return loaded[0]
+
+
+@router.post("/agent/runs/{run_id}/approve", response_model=AgentRunState)
+def approve_agent_run(
+    run_id: str, payload: AgentApprovalRequest, db: Database = Depends(get_db)
+) -> AgentRunState:
+    loaded = AgentMemory(db).load(run_id)
+    if loaded is None:
+        raise HTTPException(status_code=404, detail="unknown agent run")
+    _state, request = loaded
+    try:
+        return AgentOrchestrator(db, request).approve(run_id, payload.patch_ids)
+    except ApprovalError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.post("/agent/runs/{run_id}/reject", response_model=AgentRunState)
+def reject_agent_run(
+    run_id: str, payload: AgentRejectRequest, db: Database = Depends(get_db)
+) -> AgentRunState:
+    loaded = AgentMemory(db).load(run_id)
+    if loaded is None:
+        raise HTTPException(status_code=404, detail="unknown agent run")
+    _state, request = loaded
+    try:
+        return AgentOrchestrator(db, request).reject(run_id, payload.patch_ids, payload.reason)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

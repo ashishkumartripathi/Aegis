@@ -170,3 +170,133 @@ export const SEVERITY_STYLES: Record<
     label: "Info",
   },
 };
+
+
+// ---------------------------------------------------------------------------
+// Layer 3: autonomous agent runtime (mirrors backend AgentRunState et al.)
+// ---------------------------------------------------------------------------
+export type AgentStatus = "running" | "awaiting_approval" | "verifying" | "completed" | "failed";
+export type AgentPhase =
+  | "understand"
+  | "plan"
+  | "investigate"
+  | "reason"
+  | "remediate"
+  | "await_approval"
+  | "verify";
+export type Verdict = "exploitable" | "likely_exploitable" | "uncertain" | "unlikely_false_positive";
+
+export interface AgentGoalRequest {
+  target_path: string;
+  goal: string;
+  offline_only: boolean;
+  enable_ai: boolean;
+  external_ai_consent: boolean;
+  max_steps: number;
+}
+
+export interface InvestigationTask {
+  task_id: string;
+  title: string;
+  priority: "critical" | "high" | "medium" | "low";
+  status: "pending" | "in_progress" | "completed" | "skipped";
+  target_finding_id: string | null;
+  rationale: string;
+}
+
+export interface ExploitabilityAssessment {
+  finding_id: string;
+  verdict: Verdict;
+  priority_score: number;
+  attack_path_summary: string;
+  taint_sources: string[];
+  call_chain: string[];
+  evidence_refs: string[];
+}
+
+export interface AgentStepTrace {
+  step_id: string;
+  run_id: string;
+  step_number: number;
+  phase: AgentPhase;
+  current_action: string;
+  tool_selected: string | null;
+  tool_rationale: string;
+  evidence_discovered: string[];
+  next_planned_action: string;
+  requires_permission: boolean;
+  permission_reason: string | null;
+  status: "running" | "completed" | "awaiting_approval" | "blocked" | "failed";
+  timestamp: string;
+}
+
+export interface AgentRunState {
+  run_id: string;
+  target_path: string;
+  goal: string;
+  status: AgentStatus;
+  initial_health_score: number;
+  current_health_score: number;
+  scan_id: string | null;
+  plan: InvestigationTask[];
+  steps: AgentStepTrace[];
+  assessments: ExploitabilityAssessment[];
+  proposed_patches: PatchProposal[];
+  verified_patch_ids: string[];
+  rejected_patch_ids: string[];
+  unresolved_finding_ids: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AgentRunSummary {
+  run_id: string;
+  target_path: string;
+  goal: string;
+  status: AgentStatus;
+  initial_health_score: number;
+  current_health_score: number;
+  created_at: string;
+  updated_at: string;
+  step_count: number;
+  patch_count: number;
+  pending_approvals: number;
+  verified_fixes: number;
+  unresolved: number;
+}
+
+export const VERDICT_STYLES: Record<Verdict, { label: string; badge: string; dot: string }> = {
+  exploitable: {
+    label: "Exploitable",
+    badge: "bg-red-50 text-red-700 border-red-300 dark:bg-red-500/15 dark:text-red-300 dark:border-red-500/40",
+    dot: "bg-[#DC2626]",
+  },
+  likely_exploitable: {
+    label: "Likely exploitable",
+    badge:
+      "bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-500/15 dark:text-orange-300 dark:border-orange-500/40",
+    dot: "bg-[#F58220]",
+  },
+  uncertain: {
+    label: "Uncertain",
+    badge:
+      "bg-amber-50 text-amber-800 border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/40",
+    dot: "bg-[#F59E0B]",
+  },
+  unlikely_false_positive: {
+    label: "Unlikely",
+    badge:
+      "bg-sky-50 text-sky-700 border-sky-300 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/40",
+    dot: "bg-[#2B95D6]",
+  },
+};
+
+export const PHASE_LABELS: Record<AgentPhase, string> = {
+  understand: "Understand",
+  plan: "Plan",
+  investigate: "Investigate",
+  reason: "Reason",
+  remediate: "Remediate",
+  await_approval: "Approval gate",
+  verify: "Verify",
+};

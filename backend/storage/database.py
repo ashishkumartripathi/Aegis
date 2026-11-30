@@ -96,6 +96,33 @@ CREATE TABLE IF NOT EXISTS validation_logs (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_validation_patch ON validation_logs (patch_id);
+
+-- Layer 3: autonomous agent runtime -----------------------------------------
+CREATE TABLE IF NOT EXISTS agent_runs (
+    run_id TEXT PRIMARY KEY,
+    target_path TEXT NOT NULL,
+    goal TEXT NOT NULL,
+    status TEXT NOT NULL,
+    initial_health_score INTEGER NOT NULL,
+    current_health_score INTEGER NOT NULL,
+    scan_id TEXT,
+    request_json TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_runs_created ON agent_runs (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS agent_steps (
+    step_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    step_number INTEGER NOT NULL,
+    phase TEXT NOT NULL,
+    payload TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (run_id) REFERENCES agent_runs (run_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_agent_steps_run ON agent_steps (run_id, step_number);
 """
 
 
@@ -132,6 +159,108 @@ class Database:
             )
 
     # -- scans -------------------------------------------------------------
+    # -- agent runs --------------------------------------------------------
+    def save_agent_run(self, state, request_json: str = "{}") -> None:
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO agent_runs (run_id, target_path, goal, status, initial_health_score,
+                                        current_health_score, scan_id, request_json, payload,
+                                        created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(run_id) DO UPDATE SET
+                    status = excluded.status,
+                    current_health_score = excluded.current_health_score,
+                    scan_id = excluded.scan_id,
+                    payload = excluded.payload,
+                    updated_at = excluded.updated_at
+                """,
+                (
+                    state.run_id,
+                    state.target_path,
+                    state.goal,
+                    state.status,
+                    int(state.initial_health_score),
+                    int(state.current_health_score),
+                    state.scan_id,
+                    request_json,
+                    state.model_dump_json(),
+                    state.created_at.isoformat(),
+                    state.updated_at.isoformat(),
+                ),
+            )
+            for step in state.steps:
+                connection.execute(
+                    """
+                    INSERT INTO agent_steps (step_id, run_id, step_number, phase, payload, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(step_id) DO UPDATE SET
+                        step_number = excluded.step_number,
+                        phase = excluded.phase,
+                        payload = excluded.payload
+                    """,
+                    (
+                        step.step_id,
+                        step.run_id,
+                        int(step.step_number),
+                        step.phase,
+                        step.model_dump_json(),
+                        step.timestamp.isoformat(),
+                    ),
+                )
+
+    def get_agent_run_row(self, run_id: str) -> dict | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT payload, request_json, created_at, updated_at FROM agent_runs WHERE run_id = ?",
+                (run_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "payload": row["payload"],
+            "request_json": row["request_json"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def list_agent_runs(self, limit: int = 30) -> list[dict]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                """
+                SELECT r.run_id, r.target_path, r.goal, r.status, r.initial_health_score,
+                       r.current_health_score, r.created_at, r.updated_at, r.payload,
+                       (SELECT COUNT(*) FROM agent_steps s WHERE s.run_id = r.run_id) AS step_count
+                FROM agent_runs r
+                ORDER BY r.created_at DESC
+                LIMIT ?
+                """,
+                (int(limit),),
+            ).fetchall()
+
+        summaries: list[dict] = []
+        for row in rows:
+            item = dict(row)
+            try:
+                payload = json.loads(item.pop("payload") or "{}")
+            except json.JSONDecodeError:
+                payload = {}
+            patches = payload.get("proposed_patches") or []
+            item["patch_count"] = len(patches)
+            item["pending_approvals"] = sum(1 for patch in patches if patch.get("status") == "proposed")
+            item["verified_fixes"] = len(payload.get("verified_patch_ids") or [])
+            item["unresolved"] = len(payload.get("unresolved_finding_ids") or [])
+            summaries.append(item)
+        return summaries
+
+    def get_agent_steps(self, run_id: str) -> list[dict]:
+        with self.connect() as connection:
+            rows = connection.execute(
+                "SELECT payload FROM agent_steps WHERE run_id = ? ORDER BY step_number ASC",
+                (run_id,),
+            ).fetchall()
+        return [row["payload"] for row in rows]
+
     def save_report(self, report: ScanReport) -> None:
         metrics = report.metrics
         with self.connect() as connection:

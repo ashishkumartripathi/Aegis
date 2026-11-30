@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, FileJson, Moon, ShieldCheck, Sun, Terminal } from "lucide-react";
+import { Bot, Download, FileJson, Moon, ShieldCheck, Sun } from "lucide-react";
 import { ApiError, api } from "./api/client";
-import FindingsTable from "./components/FindingsTable";
 import FindingDetailModal from "./components/FindingDetailModal";
-import MetricsHeader from "./components/MetricsHeader";
-import ScanForm from "./components/ScanForm";
 import ScanHistory from "./components/ScanHistory";
-import SeverityCharts from "./components/SeverityCharts";
+import ViewSwitcher, { type ViewKey } from "./components/ViewSwitcher";
+import AgentActivityCenter from "./views/AgentActivityCenter";
+import RemediationCenter from "./views/RemediationCenter";
+import SecurityDashboard from "./views/SecurityDashboard";
+import SecurityReport from "./views/SecurityReport";
 import { THEME_STORAGE_KEY, type Theme } from "./theme/palette";
-import type { ScanReport, ScanRequest, ScanSummary, UnifiedFinding } from "./types/contracts";
+import type {
+  AgentGoalRequest,
+  AgentRunState,
+  AgentRunSummary,
+  ScanReport,
+  ScanSummary,
+  UnifiedFinding,
+} from "./types/contracts";
 
 /** Light (Blue–White–Orange) is the default; the toggle stays functional. */
 function useTheme(): [Theme, () => void] {
@@ -25,10 +33,21 @@ function useTheme(): [Theme, () => void] {
   return [theme, () => setTheme((current) => (current === "dark" ? "light" : "dark"))];
 }
 
+const AGENT_STATUS_STYLE: Record<string, string> = {
+  awaiting_approval: "border-[#FDBA74] bg-[#FFF7ED] text-[#C2410C]",
+  completed: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300",
+  failed: "border-red-300 bg-red-50 text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300",
+  running: "border-info-border bg-info-tint text-info-fg",
+  verifying: "border-info-border bg-info-tint text-info-fg",
+};
+
 export default function App() {
   const [theme, toggleTheme] = useTheme();
+  const [view, setView] = useState<ViewKey>("dashboard");
   const [report, setReport] = useState<ScanReport | null>(null);
   const [scans, setScans] = useState<ScanSummary[]>([]);
+  const [agentRuns, setAgentRuns] = useState<AgentRunSummary[]>([]);
+  const [agentRun, setAgentRun] = useState<AgentRunState | null>(null);
   const [selected, setSelected] = useState<UnifiedFinding | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -36,9 +55,11 @@ export default function App() {
 
   const refreshHistory = useCallback(async () => {
     try {
-      setScans(await api.listScans(30));
+      const [scanRows, runRows] = await Promise.all([api.listScans(30), api.listAgentRuns(20)]);
+      setScans(scanRows);
+      setAgentRuns(runRows);
     } catch {
-      /* history is optional chrome; the scan itself is the primary path */
+      /* history is optional chrome; the primary action is the run itself */
     }
   }, []);
 
@@ -46,21 +67,53 @@ export default function App() {
     void refreshHistory();
   }, [refreshHistory]);
 
-  const runScan = async (payload: ScanRequest) => {
+  const loadScan = async (scanId: string | null | undefined) => {
+    if (!scanId) return;
+    try {
+      setReport(await api.getScan(scanId));
+    } catch {
+      /* the report may have been deleted; the agent state is still valid */
+    }
+  };
+
+  const launchAgent = async (payload: AgentGoalRequest) => {
     setBusy(true);
     setError(null);
     setSelected(null);
-    setProgress(
-      payload.offline_only
-        ? "Running deterministic scanners offline (no network, no AI)…"
-        : "Running deterministic scanners…",
-    );
+    setProgress("Agent is scanning, planning and reasoning (offline, deterministic)…");
     try {
-      const result = await api.createScan(payload);
+      const run = await api.launchAgent(payload);
+      setAgentRun(run);
+      await loadScan(run.scan_id);
+      setView("agent");
+      setProgress(
+        `Run ${run.run_id.slice(0, 8)} · ${run.status.replace("_", " ")} · ` +
+          `${run.plan.length} tasks · health ${run.initial_health_score}/100`,
+      );
+      await refreshHistory();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Agent run failed");
+      setProgress(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const quickScan = async (path: string) => {
+    setBusy(true);
+    setError(null);
+    setSelected(null);
+    setProgress("Running deterministic scanners offline (no network, no AI)…");
+    try {
+      const result = await api.createScan({
+        target_path: path,
+        offline_only: true,
+        enable_ai: false,
+        external_ai_consent: false,
+      });
       setReport(result);
       setProgress(
-        `Completed in ${result.metrics.duration_seconds.toFixed(2)}s · ` +
-          `${result.findings.length} findings · ${result.metrics.scanners_used.join(", ") || "no scanners"}`,
+        `Completed in ${result.metrics.duration_seconds.toFixed(2)}s · ${result.findings.length} findings`,
       );
       await refreshHistory();
     } catch (caught) {
@@ -78,9 +131,26 @@ export default function App() {
       const loaded = await api.getScan(scanId);
       setReport(loaded);
       setSelected(null);
+      setView("dashboard");
       setProgress(`Loaded scan ${scanId.slice(0, 8)} from SQLite`);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Could not load scan");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openAgentRun = async (runId: string) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const run = await api.getAgentRun(runId);
+      setAgentRun(run);
+      await loadScan(run.scan_id);
+      setSelected(null);
+      setView("agent");
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Could not load agent run");
     } finally {
       setBusy(false);
     }
@@ -99,6 +169,41 @@ export default function App() {
     }
   };
 
+  const approvePatches = async (patchIds: string[]) => {
+    if (!agentRun) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await api.approveAgentRun(agentRun.run_id, patchIds);
+      setAgentRun(updated);
+      await loadScan(updated.scan_id);
+      setProgress(
+        `Verified ${updated.verified_patch_ids.length} patch(es) · health ${updated.initial_health_score} → ${updated.current_health_score}`,
+      );
+      await refreshHistory();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Patch approval failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rejectPatches = async (patchIds: string[], reason: string) => {
+    if (!agentRun) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await api.rejectAgentRun(agentRun.run_id, patchIds, reason);
+      setAgentRun(updated);
+      setProgress(`Rejected ${patchIds.length} patch(es); repository left untouched`);
+      await refreshHistory();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Rejection failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const updateFinding = (updated: UnifiedFinding) => {
     setSelected(updated);
     setReport((current) => {
@@ -110,132 +215,191 @@ export default function App() {
         ),
       };
     });
-    void refreshHistory();
   };
+
+  const pendingApprovals = agentRun?.proposed_patches.filter((p) => p.status === "proposed").length ?? 0;
 
   return (
     <div className="app-canvas text-body">
       <div className="h-[3px] w-full bg-top-accent" />
 
       <header className="sticky top-0 z-20 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="relative grid h-10 w-10 place-items-center rounded-xl bg-navy shadow-pill ring-1 ring-inset ring-white/10">
-              <ShieldCheck className="h-5 w-5 text-white" strokeWidth={2.2} />
-              <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-flame ring-2 ring-surface" />
+        <div className="mx-auto max-w-[1440px] px-4 py-3 lg:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="relative grid h-10 w-10 place-items-center rounded-xl bg-navy shadow-pill ring-1 ring-inset ring-white/10">
+                <ShieldCheck className="h-5 w-5 text-white" strokeWidth={2.2} />
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-flame ring-2 ring-surface" />
+              </div>
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-heading">
+                  CodeGuard<span className="text-flame"> AI</span>
+                </h1>
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
+                  Autonomous AI security engineer
+                </p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-heading">
-                CodeGuard<span className="text-flame"> AI</span>
-              </h1>
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
-                Python security intelligence
-              </p>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="pill-navy">
+                <span className="h-1.5 w-1.5 rounded-full bg-info" />
+                Layer 3 · agent runtime
+              </span>
+              {report && (
+                <>
+                  <a className="btn-ghost" href={api.exportUrl(report.scan_id, "json")} download>
+                    <FileJson className="h-4 w-4 text-accent" /> JSON
+                  </a>
+                  <a className="btn-ghost" href={api.exportUrl(report.scan_id, "html")} download>
+                    <Download className="h-4 w-4 text-accent" /> HTML
+                  </a>
+                </>
+              )}
+              <button
+                type="button"
+                className="btn-ghost px-2 py-2"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              >
+                {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="pill-navy">
-              <span className="h-1.5 w-1.5 rounded-full bg-info" />
-              Deterministic authority
-            </span>
-            {report && (
-              <>
-                <a className="btn-ghost" href={api.exportUrl(report.scan_id, "json")} download>
-                  <FileJson className="h-4 w-4 text-accent" /> JSON
-                </a>
-                <a className="btn-ghost" href={api.exportUrl(report.scan_id, "html")} download>
-                  <Download className="h-4 w-4 text-accent" /> HTML
-                </a>
-              </>
-            )}
-            <button
-              type="button"
-              className="btn-ghost px-2 py-2"
-              onClick={toggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-            >
-              {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
+          <div className="mt-3">
+            <ViewSwitcher
+              view={view}
+              onChange={setView}
+              stepCount={agentRun?.steps.length ?? 0}
+              pendingApprovals={pendingApprovals}
+              agentStatus={agentRun?.status ?? null}
+            />
           </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-[1440px] px-4 py-6 lg:px-8">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
-          <div className="space-y-4">
-            <ScanForm onScan={runScan} busy={busy} progress={progress} />
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700
-                           dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
-              >
-                {error}
-              </div>
-            )}
-
-            {!report ? (
-              <div className="card p-10 text-center">
-                <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
-                  <Terminal className="h-6 w-6 text-accent" />
-                </div>
-                <h2 className="text-base font-bold text-heading">Point CodeGuard at a local repository</h2>
-                <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-muted">
-                  The engine discovers Python files, runs Bandit, the built-in secret scanner, pip-audit and custom
-                  AST rules, then correlates everything into explainable findings. Nothing leaves your machine in
-                  offline mode.
-                </p>
-                <pre className="mx-auto mt-4 w-fit rounded-lg border border-line bg-code-bg px-4 py-2 text-left font-mono text-[11px] text-body">
-                  codeguard scan ./my-service --fail-on high
-                </pre>
-              </div>
-            ) : (
-              <>
-                <MetricsHeader report={report} />
-                <SeverityCharts report={report} theme={theme} />
-                <FindingsTable
-                  findings={report.findings}
-                  onSelect={setSelected}
-                  selectedId={selected?.finding_id ?? null}
-                />
-              </>
-            )}
+        {error && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300"
+          >
+            {error}
           </div>
+        )}
 
-          <aside className="space-y-4">
-            <ScanHistory
-              scans={scans}
-              activeScanId={report?.scan_id ?? null}
+        {view === "dashboard" && (
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+            <SecurityDashboard
+              report={report}
+              run={agentRun}
+              theme={theme}
               busy={busy}
-              onOpen={openScan}
-              onRefresh={refreshHistory}
-              onDelete={deleteScan}
+              progress={progress}
+              error={null}
+              onLaunchAgent={launchAgent}
+              onQuickScan={quickScan}
+              onSelectFinding={setSelected}
+              selectedId={selected?.finding_id ?? null}
             />
-            <div className="card p-4">
-              <h3 className="label mb-2">How this works</h3>
-              <ol className="space-y-2.5 text-xs leading-relaxed text-body">
-                <li className="border-l-2 border-navy pl-2.5">
-                  <strong className="text-heading">1. Detect deterministically.</strong> Bandit, the built-in
-                  regex/entropy secret scanner, pip-audit and AST rules produce every finding.
-                </li>
-                <li className="border-l-2 border-sky pl-2.5">
-                  <strong className="text-heading">2. Explain without a model.</strong> Severity and confidence are
-                  separate; guidance is templated and reproducible.
-                </li>
-                <li className="border-l-2 border-flame pl-2.5">
-                  <strong className="text-heading">3. Patch under supervision.</strong> LibCST proposals are diffed,
-                  sandbox-validated and only then written with your approval.
-                </li>
-              </ol>
-              <p className="mt-3 border-t border-line pt-2.5 text-[11px] leading-relaxed text-muted">
-                AI investigation is optional and can never create a finding, change severity, or authorise a patch.
-              </p>
-            </div>
-          </aside>
-        </div>
+
+            <aside className="space-y-4">
+              <ScanHistory
+                scans={scans}
+                activeScanId={report?.scan_id ?? null}
+                busy={busy}
+                onOpen={openScan}
+                onRefresh={refreshHistory}
+                onDelete={deleteScan}
+              />
+
+              <section className="card p-4">
+                <header className="mb-3 flex items-center justify-between">
+                  <h3 className="flex items-center gap-2 text-sm font-bold text-heading">
+                    <Bot className="h-4 w-4 text-flame" /> Agent runs
+                  </h3>
+                  <span className="badge border-line bg-slate-50 text-muted dark:bg-slate-500/10">
+                    {agentRuns.length}
+                  </span>
+                </header>
+                {agentRuns.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-muted">No agent runs stored yet.</p>
+                ) : (
+                  <ul className="max-h-[300px] space-y-1.5 overflow-y-auto pr-1">
+                    {agentRuns.map((run) => (
+                      <li key={run.run_id}>
+                        <button
+                          type="button"
+                          onClick={() => void openAgentRun(run.run_id)}
+                          className={`w-full rounded-lg border p-2.5 text-left transition hover:bg-row-hover ${
+                            agentRun?.run_id === run.run_id
+                              ? "border-info-border bg-info-tint"
+                              : "border-line bg-surface"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] font-bold uppercase text-heading">
+                              {run.run_id.slice(0, 8)}
+                            </span>
+                            <span
+                              className={`badge ${AGENT_STATUS_STYLE[run.status] ?? AGENT_STATUS_STYLE.running}`}
+                            >
+                              {run.status.replace("_", " ")}
+                            </span>
+                          </div>
+                          <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-body">{run.goal}</p>
+                          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted">
+                            <span className="font-mono">
+                              health {run.initial_health_score} → {run.current_health_score}
+                            </span>
+                            <span>·</span>
+                            <span>{run.step_count} steps</span>
+                            {run.pending_approvals > 0 && (
+                              <span className="rounded border border-[#FDBA74] bg-[#FFF7ED] px-1 font-bold text-[#C2410C]">
+                                {run.pending_approvals} pending
+                              </span>
+                            )}
+                          </p>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="card p-4">
+                <h3 className="label mb-2">Governance</h3>
+                <ul className="space-y-2 text-[11px] leading-relaxed text-body">
+                  <li className="border-l-2 border-navy pl-2">
+                    Deterministic scanners decide what is vulnerable; AI is optional and offline by default.
+                  </li>
+                  <li className="border-l-2 border-sky pl-2">
+                    Every step is recorded: action, tool, rationale, evidence, next action, permission.
+                  </li>
+                  <li className="border-l-2 border-flame pl-2">
+                    No write happens until you approve a specific patch id in the Remediation Center.
+                  </li>
+                </ul>
+              </section>
+            </aside>
+          </div>
+        )}
+
+        {view === "agent" && (
+          <AgentActivityCenter run={agentRun} onOpenRemediation={() => setView("remediation")} />
+        )}
+
+        {view === "remediation" && (
+          <RemediationCenter
+            run={agentRun}
+            busy={busy}
+            onApprove={approvePatches}
+            onReject={rejectPatches}
+          />
+        )}
+
+        {view === "report" && <SecurityReport run={agentRun} report={report} />}
       </main>
 
       {selected && (

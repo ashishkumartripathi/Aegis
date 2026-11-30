@@ -29,4 +29,4 @@ def test_metrics_are_bounded(vulnerable_sample) -> None:
     metrics = run_scan(ScanRequest(target_path=str(vulnerable_sample))).report.metrics
     assert metrics.duration_seconds < 120
     assert metrics.peak_rss_mb < 1024
-    assert metrics.files_scanned == 3
+    assert metrics.files_scanned == 4

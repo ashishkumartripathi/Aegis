@@ -52,6 +52,19 @@ def db(tmp_path: Path) -> Database:
 
 
 @pytest.fixture
+def api_client(tmp_path, monkeypatch):
+    """Function-scoped API client with an isolated SQLite file."""
+    from fastapi.testclient import TestClient
+
+    from backend.api.main import app
+
+    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "api.db"))
+    with TestClient(app) as client:
+        client.db_path = tmp_path / "api.db"  # type: ignore[attr-defined]
+        yield client
+
+
+@pytest.fixture
 def make_finding():
     def _make(**overrides) -> UnifiedFinding:
         payload = {

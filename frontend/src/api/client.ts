@@ -1,4 +1,7 @@
 import type {
+  AgentGoalRequest,
+  AgentRunState,
+  AgentRunSummary,
   PatchApprovalResult,
   PatchProposal,
   ScanReport,
@@ -68,6 +71,25 @@ export const api = {
 
   rejectPatch: (patchId: string) =>
     request<PatchProposal>(`/patches/${encodeURIComponent(patchId)}/reject`, { method: "POST" }),
+
+  launchAgent: (payload: AgentGoalRequest) =>
+    request<AgentRunState>("/agent/runs", { method: "POST", body: JSON.stringify(payload) }),
+
+  listAgentRuns: (limit = 20) => request<AgentRunSummary[]>(`/agent/runs?limit=${limit}`),
+
+  getAgentRun: (runId: string) => request<AgentRunState>(`/agent/runs/${encodeURIComponent(runId)}`),
+
+  approveAgentRun: (runId: string, patchIds: string[]) =>
+    request<AgentRunState>(`/agent/runs/${encodeURIComponent(runId)}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ patch_ids: patchIds }),
+    }),
+
+  rejectAgentRun: (runId: string, patchIds: string[], reason: string) =>
+    request<AgentRunState>(`/agent/runs/${encodeURIComponent(runId)}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ patch_ids: patchIds, reason }),
+    }),
 
   exportUrl: (scanId: string, format: "json" | "html") =>
     `${BASE}/scans/${encodeURIComponent(scanId)}/export?format=${format}`,

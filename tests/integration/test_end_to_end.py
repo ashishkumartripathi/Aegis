@@ -26,6 +26,7 @@ GROUND_TRUTH: set[tuple[str, int, str]] = {
     ("utils.py", 17, "unsafe-deserialization"),
     ("utils.py", 22, "command-injection"),
     ("utils.py", 28, "insecure-random"),
+    ("webhook_runner.py", 20, "command-injection"),
 }
 
 
@@ -38,7 +39,7 @@ def test_scan_completes_offline(scan_report) -> None:
     assert scan_report.status == "completed"
     assert scan_report.metrics.duration_seconds > 0
     assert scan_report.metrics.peak_rss_mb > 0
-    assert scan_report.metrics.files_scanned == 3
+    assert scan_report.metrics.files_scanned == 4
     assert scan_report.metrics.lines_scanned > 50
     assert scan_report.metrics.ai_requests_made == 0
 
