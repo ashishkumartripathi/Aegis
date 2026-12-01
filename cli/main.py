@@ -369,5 +369,163 @@ def init(
     console.print('[dim]Next: run codeguard scan . or codeguard serve to open the Guardian Console.[/dim]')
 
 
+# ---------------------------------------------------------------------------
+# online GitHub auditing
+# ---------------------------------------------------------------------------
+@app.command("audit-github")
+def audit_github(
+    repo_url: str = typer.Argument(..., help="https://github.com/<owner>/<repo>"),
+    branch: str = typer.Option("main", "--branch", "-b", help="Branch to clone."),
+    github_token: str = typer.Option(
+        None, "--github-token", envvar="CODEGUARD_GITHUB_TOKEN", help="Token for private repositories."
+    ),
+    generate_agents_md: bool = typer.Option(
+        True, "--agents-md/--no-agents-md", help="Write an AGENTS.md architecture map."
+    ),
+    output: str = typer.Option(None, "--output", "-o", help="Write AGENTS.md to this path."),
+    fail_on: str = typer.Option("never", "--fail-on", help="Exit non-zero at or above this severity."),
+) -> None:
+    """Clone and audit a GitHub repository (requires online mode)."""
+    from backend.github import CloneError, OfflineModeError, audit_github_repo
+    from backend.github.url import GitHubUrlError
+
+    try:
+        result = audit_github_repo(
+            repo_url,
+            branch=branch,
+            github_token=github_token,
+            db=_get_db(),
+            generate_agents_md=generate_agents_md,
+        )
+    except OfflineModeError as exc:
+        console.print(f"[red]Offline mode:[/red] {exc}")
+        raise typer.Exit(code=3) from exc
+    except GitHubUrlError as exc:
+        console.print(f"[red]Invalid repository URL:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+    except CloneError as exc:
+        console.print(f"[red]Clone failed:[/red] {exc}")
+        raise typer.Exit(code=4) from exc
+
+    _render_table(result.report)
+    console.print(
+        f"[dim]source:[/dim] {result.repo_url} [dim]branch:[/dim] {result.branch} "
+        f"[dim]files:[/dim] {result.files_cloned}"
+    )
+
+    if result.agents_md:
+        if output:
+            Path(output).write_text(result.agents_md, encoding="utf-8")
+            console.print(f"[green]Wrote AGENTS.md ->[/green] {output}")
+        else:
+            console.print(Panel(result.agents_md, title="AGENTS.md preview", border_style="cyan"))
+
+    if _fail_threshold_hit(result.report, fail_on):
+        raise typer.Exit(code=1)
+
+
+# ---------------------------------------------------------------------------
+# vibe-checkpoints
+# ---------------------------------------------------------------------------
+checkpoint_app = typer.Typer(help="Snapshot and restore a workspace before risky edits.", no_args_is_help=True)
+app.add_typer(checkpoint_app, name="checkpoint")
+
+
+@checkpoint_app.command("create")
+def checkpoint_create(
+    label: str = typer.Option("", "--label", "-l", help="Why this checkpoint exists."),
+    workspace: str = typer.Option(".", "--path", "-p", help="Workspace to snapshot."),
+) -> None:
+    """Create a checkpoint of the workspace."""
+    from backend.checkpoints import create_checkpoint
+
+    try:
+        record = create_checkpoint(_get_db(), workspace, label)
+    except (PathValidationError, OSError) as exc:
+        console.print(f"[red]Cannot snapshot:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    table = Table(title="Checkpoint created", show_header=False)
+    table.add_column("field", style="dim")
+    table.add_column("value")
+    table.add_row("id", record["checkpoint_id"])
+    table.add_row("label", record["label"] or "-")
+    table.add_row("files", str(record["file_count"]))
+    table.add_row("bytes", f"{record['total_bytes']:,}")
+    console.print(table)
+    console.print(f"[dim]Restore with:[/dim] codeguard checkpoint restore {record['checkpoint_id']}")
+
+
+@checkpoint_app.command("list")
+def checkpoint_list(
+    workspace: str = typer.Option(None, "--path", "-p", help="Filter by workspace."),
+    limit: int = typer.Option(20, "--limit", "-n"),
+) -> None:
+    """List recorded checkpoints."""
+    from backend.checkpoints import list_checkpoints
+
+    records = list_checkpoints(_get_db(), workspace)[:limit]
+    if not records:
+        console.print("[yellow]No checkpoints yet.[/yellow] Run: codeguard checkpoint create --label \"before edit\"")
+        return
+
+    table = Table(title="Checkpoints", header_style="bold cyan")
+    for column in ("id", "label", "files", "created", "workspace"):
+        table.add_column(column)
+    for record in records:
+        table.add_row(
+            record["checkpoint_id"],
+            record["label"] or "-",
+            str(record["file_count"]),
+            record["created_at"][:19].replace("T", " "),
+            record["workspace_path"],
+        )
+    console.print(table)
+
+
+@checkpoint_app.command("restore")
+def checkpoint_restore(
+    checkpoint_id: str = typer.Argument(..., help="Checkpoint id to restore."),
+    workspace: str = typer.Option(None, "--path", "-p", help="Workspace to restore into."),
+) -> None:
+    """Restore a workspace to a checkpoint."""
+    from backend.checkpoints import CheckpointError, restore_checkpoint
+
+    db = _get_db()
+    record = db.get_checkpoint(checkpoint_id)
+    if record is None:
+        console.print(f"[red]Unknown checkpoint:[/red] {checkpoint_id}")
+        raise typer.Exit(code=2)
+
+    target = workspace or record["workspace_path"]
+    try:
+        result = restore_checkpoint(db, target, checkpoint_id)
+    except (CheckpointError, PathValidationError, OSError) as exc:
+        console.print(f"[red]Restore failed:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+    console.print(
+        f"[green]Restored[/green] {result['restored_files']} files, "
+        f"[green]removed[/green] {result['removed_files']} created since the checkpoint."
+    )
+
+
+# ---------------------------------------------------------------------------
+# MCP server
+# ---------------------------------------------------------------------------
+@app.command()
+def mcp(
+    transport: str = typer.Option("stdio", "--transport", help="stdio | sse | streamable-http"),
+) -> None:
+    """Run the Model Context Protocol server (stdio by default)."""
+    from backend.codeguard.mcp_server import main as mcp_main
+
+    try:
+        mcp_main(["--transport", transport])
+    except ImportError as exc:
+        console.print(f"[red]MCP SDK missing:[/red] {exc}")
+        raise typer.Exit(code=2) from exc
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(app())

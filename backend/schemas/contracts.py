@@ -115,6 +115,9 @@ class ScanReport(BaseModel):
     status: Literal["running", "completed", "failed"]
     metrics: ScanMetrics
     findings: list[UnifiedFinding]
+    # Provenance: a local folder audit or a cloned GitHub repository.
+    source_type: Literal["local", "github"] = "local"
+    repo_url: str | None = None
 
 
 class ScanSummary(BaseModel):
@@ -400,3 +403,74 @@ __all__ = [
     "VerifiedFeedback",
     "VerifyRequest",
 ]
+
+# ---------------------------------------------------------------------------
+# Online GitHub auditing, vibe-checkpoints and BYOK settings
+# ---------------------------------------------------------------------------
+
+
+class GitHubScanRequest(BaseModel):
+    repo_url: str
+    branch: str = "main"
+    github_token: str | None = None
+    generate_agents_md: bool = True
+
+
+class GitHubScanResponse(BaseModel):
+    report: ScanReport
+    repo_url: str
+    branch: str
+    owner: str
+    repo: str
+    agents_md: str | None = None
+
+
+class CheckpointRequest(BaseModel):
+    workspace_path: str
+    label: str = ""
+
+
+class CheckpointInfo(BaseModel):
+    checkpoint_id: str
+    workspace_path: str
+    label: str = ""
+    file_count: int = 0
+    total_bytes: int = 0
+    created_at: datetime
+
+
+class CheckpointRestoreRequest(BaseModel):
+    workspace_path: str | None = None
+
+
+class CheckpointRestoreResult(BaseModel):
+    checkpoint_id: str
+    workspace_path: str
+    restored_files: int
+    files_removed: int
+
+
+class AISettingsStatus(BaseModel):
+    """Never carries the key: only whether one exists and its last four characters."""
+
+    configured: bool = False
+    provider: str | None = None
+    model: str | None = None
+    last4: str | None = None
+    updated_at: datetime | None = None
+    available_providers: list[str] = Field(
+        default_factory=lambda: ["anthropic", "gemini", "ollama", "openai", "openrouter"]
+    )
+
+
+class AISettingsUpdate(BaseModel):
+    provider: str
+    model: str | None = None
+    api_key: str | None = None
+
+
+class ExplainResponse(BaseModel):
+    finding_id: str
+    provider: str
+    model: str
+    explanation: str

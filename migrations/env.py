@@ -12,6 +12,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 settings = get_settings()
+# SQLite will not create missing directories, and Alembic runs outside
+# Database.__init__ (which does the mkdir for the application path).
+settings.db_path.parent.mkdir(parents=True, exist_ok=True)
 config.set_main_option("sqlalchemy.url", f"sqlite:///{settings.db_path.as_posix()}")
 
 

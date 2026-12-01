@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import os
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, Request, Response
 
 from backend.agent.memory import AgentMemory
 from backend.agent.orchestrator import AgentOrchestrator
+from backend.config import get_settings
 from backend.ai.investigator import investigate
 from backend.ai.provider import probe_ollama, resolve_provider
 from backend.api.export import render_html, render_json
@@ -19,13 +21,22 @@ from backend.learning.store import FeedbackStore
 from backend.pipeline import run_scan, scanner_health
 from backend.remediation.manager import ApprovalError, PatchManager
 from backend.schemas.contracts import (
+    AISettingsStatus,
+    AISettingsUpdate,
     AgentApprovalRequest,
     AgentGoalRequest,
     AgentRejectRequest,
     AgentRunState,
     ApprovalRequest,
+    CheckpointInfo,
+    CheckpointRequest,
+    CheckpointRestoreRequest,
+    CheckpointRestoreResult,
+    ExplainResponse,
     FeedbackRequest,
     FeedbackStats,
+    GitHubScanRequest,
+    GitHubScanResponse,
     GuardianEvent,
     GuardianHookRequest,
     GuardianHookResponse,
@@ -349,3 +360,191 @@ def list_guardian_events(
     limit: int = Query(default=50, ge=1, le=200), db: Database = Depends(get_db)
 ) -> list[GuardianEvent]:
     return [GuardianEvent(**row) for row in db.list_guardian_events(limit=limit)]
+
+# ---------------------------------------------------------------------------
+# online GitHub auditing
+# ---------------------------------------------------------------------------
+@router.post("/scans/github", response_model=GitHubScanResponse)
+def create_github_scan(
+    payload: GitHubScanRequest, db: Database = Depends(get_db)
+) -> GitHubScanResponse:
+    """Clone a GitHub repository and run the full audit against it."""
+    from backend.github import CloneError, OfflineModeError, audit_github_repo
+    from backend.github.url import GitHubUrlError
+
+    try:
+        result = audit_github_repo(
+            payload.repo_url,
+            branch=payload.branch,
+            github_token=payload.github_token,
+            db=db,
+            generate_agents_md=payload.generate_agents_md,
+        )
+    except OfflineModeError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except GitHubUrlError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except CloneError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return GitHubScanResponse(
+        report=result.report,
+        repo_url=result.repo_url,
+        branch=result.branch,
+        owner=result.owner,
+        repo=result.repo,
+        agents_md=result.agents_md,
+    )
+
+
+# ---------------------------------------------------------------------------
+# vibe-checkpoints
+# ---------------------------------------------------------------------------
+@router.post("/checkpoints", response_model=CheckpointInfo)
+def create_checkpoint_route(payload: CheckpointRequest, db: Database = Depends(get_db)) -> CheckpointInfo:
+    from backend.checkpoints import create_checkpoint
+
+    try:
+        record = create_checkpoint(db, payload.workspace_path, payload.label)
+    except Exception as exc:  # PathValidationError and friends -> 400
+        raise HTTPException(status_code=400, detail=f"{type(exc).__name__}: {exc}") from exc
+    return CheckpointInfo(**record)
+
+
+@router.get("/checkpoints", response_model=list[CheckpointInfo])
+def list_checkpoints_route(
+    workspace_path: str | None = Query(default=None), db: Database = Depends(get_db)
+) -> list[CheckpointInfo]:
+    from backend.checkpoints import list_checkpoints
+
+    try:
+        records = list_checkpoints(db, workspace_path)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"{type(exc).__name__}: {exc}") from exc
+    return [CheckpointInfo(**record) for record in records]
+
+
+@router.post("/checkpoints/{checkpoint_id}/restore", response_model=CheckpointRestoreResult)
+def restore_checkpoint_route(
+    checkpoint_id: str,
+    payload: CheckpointRestoreRequest | None = Body(default=None),
+    db: Database = Depends(get_db),
+) -> CheckpointRestoreResult:
+    from backend.checkpoints import CheckpointError, restore_checkpoint
+
+    record = db.get_checkpoint(checkpoint_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail=f"unknown checkpoint: {checkpoint_id}")
+    workspace = (payload.workspace_path if payload else None) or record["workspace_path"]
+    try:
+        result = restore_checkpoint(db, workspace, checkpoint_id)
+    except CheckpointError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"{type(exc).__name__}: {exc}") from exc
+    return CheckpointRestoreResult(
+        checkpoint_id=result["checkpoint_id"],
+        workspace_path=result["workspace_path"],
+        restored_files=result["restored_files"],
+        files_removed=result["removed_files"],
+    )
+
+
+# ---------------------------------------------------------------------------
+# BYOK cloud AI
+# ---------------------------------------------------------------------------
+def _ai_status(db: Database) -> AISettingsStatus:
+    from backend.ai import vault
+
+    stored = db.get_ai_settings()
+    if stored is None:
+        return AISettingsStatus(configured=False)
+    key = None
+    try:
+        key = vault.load_api_key(stored["provider"])
+    except vault.VaultError:
+        key = None
+    last4 = stored.get("key_last4") or vault.mask_key(key)
+    return AISettingsStatus(
+        configured=bool(last4) or stored["provider"] == "ollama",
+        provider=stored["provider"],
+        model=stored["model"],
+        last4=last4,
+        updated_at=datetime.fromisoformat(stored["updated_at"]),
+    )
+
+
+@router.get("/settings/ai", response_model=AISettingsStatus)
+def get_ai_settings(db: Database = Depends(get_db)) -> AISettingsStatus:
+    return _ai_status(db)
+
+
+@router.post("/settings/ai", response_model=AISettingsStatus)
+def update_ai_settings(payload: AISettingsUpdate, db: Database = Depends(get_db)) -> AISettingsStatus:
+    from backend.ai import byok, vault
+
+    try:
+        provider = byok.validate_provider(payload.provider)
+    except byok.ProviderCallError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    model = (payload.model or byok.default_model(provider)).strip()
+    spec = byok.PROVIDER_SPECS[provider]
+    last4 = None
+    if payload.api_key:
+        if not spec.key_required:
+            raise HTTPException(status_code=400, detail=f"{spec.label} does not take an API key")
+        try:
+            last4 = vault.save_api_key(provider, payload.api_key)
+        except vault.VaultError as exc:
+            raise HTTPException(status_code=500, detail=str(exc)) from exc
+    else:
+        try:
+            last4 = vault.mask_key(vault.load_api_key(provider))
+        except vault.VaultError:
+            last4 = None
+        if spec.key_required and not last4:
+            raise HTTPException(
+                status_code=400, detail=f"{spec.label} requires an api_key on first configuration"
+            )
+
+    db.save_ai_settings(provider, model, last4)
+    return _ai_status(db)
+
+
+@router.post("/findings/{finding_id}/explain", response_model=ExplainResponse)
+def explain_finding_route(finding_id: str, db: Database = Depends(get_db)) -> ExplainResponse:
+    """Ask the user's own provider to explain exactly one finding."""
+    from backend.ai import byok, vault
+
+    if get_settings().offline_only:
+        raise HTTPException(
+            status_code=403,
+            detail="Cloud explanations are disabled in offline-only mode. "
+            "Set CODEGUARD_OFFLINE_ONLY=false to use your own provider key.",
+        )
+
+    stored = db.get_finding(finding_id)
+    if stored is None:
+        raise HTTPException(status_code=404, detail=f"unknown finding: {finding_id}")
+    if db.get_ai_settings() is None:
+        raise HTTPException(status_code=400, detail="No AI provider configured. POST /api/settings/ai first.")
+
+    settings_row = db.get_ai_settings() or {}
+    provider = settings_row.get("provider") or ""
+    model = settings_row.get("model") or byok.default_model(provider)
+    try:
+        api_key = vault.load_api_key(provider)
+    except vault.VaultError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+    try:
+        explanation = byok.explain_finding(
+            stored["finding"], provider=provider, model=model, api_key=api_key
+        )
+    except byok.ProviderCallError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    return ExplainResponse(
+        finding_id=finding_id, provider=provider, model=model, explanation=explanation
+    )
