@@ -23,13 +23,16 @@ from backend.schemas.contracts import (
 )
 
 DEFAULT_DB_FILENAME = "codeguard.db"
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Additive migrations for databases created by an earlier schema. Each entry is
 # (table, column, declaration); `CREATE TABLE IF NOT EXISTS` cannot add columns
 # to a file that already exists, and dropping user data is never acceptable.
 COLUMN_MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("guardian_events", "latency_ms", "REAL NOT NULL DEFAULT 0"),
+    # Provenance for hybrid scans: a local folder or a cloned GitHub repository.
+    ("scans", "source_type", "TEXT NOT NULL DEFAULT 'local'"),
+    ("scans", "repo_url", "TEXT"),
 )
 
 
@@ -60,7 +63,9 @@ CREATE TABLE IF NOT EXISTS scans (
     files_scanned INTEGER NOT NULL DEFAULT 0,
     lines_scanned INTEGER NOT NULL DEFAULT 0,
     ai_requests_made INTEGER NOT NULL DEFAULT 0,
-    scanners_used TEXT NOT NULL DEFAULT '[]'
+    scanners_used TEXT NOT NULL DEFAULT '[]',
+    source_type TEXT NOT NULL DEFAULT 'local',
+    repo_url TEXT
 );
 
 CREATE TABLE IF NOT EXISTS findings (
@@ -166,6 +171,28 @@ CREATE TABLE IF NOT EXISTS guardian_events (
 );
 CREATE INDEX IF NOT EXISTS idx_guardian_created ON guardian_events (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_guardian_decision ON guardian_events (decision);
+
+-- Vibe-checkpoints: metadata only; snapshots live on disk under .codeguard/.
+CREATE TABLE IF NOT EXISTS checkpoints (
+    checkpoint_id TEXT PRIMARY KEY,
+    workspace_path TEXT NOT NULL,
+    label TEXT NOT NULL DEFAULT '',
+    file_count INTEGER NOT NULL DEFAULT 0,
+    total_bytes INTEGER NOT NULL DEFAULT 0,
+    snapshot_path TEXT NOT NULL,
+    manifest_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_checkpoints_workspace ON checkpoints (workspace_path, created_at DESC);
+
+-- BYOK settings. Provider + model are ordinary data; the API key never lands here.
+CREATE TABLE IF NOT EXISTS ai_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    key_last4 TEXT,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -321,8 +348,9 @@ class Database:
             connection.execute(
                 """
                 INSERT INTO scans (scan_id, target_path, created_at, status, duration_seconds, peak_rss_mb,
-                                   files_scanned, lines_scanned, ai_requests_made, scanners_used)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                   files_scanned, lines_scanned, ai_requests_made, scanners_used,
+                                   source_type, repo_url)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(scan_id) DO UPDATE SET
                     status = excluded.status,
                     duration_seconds = excluded.duration_seconds,
@@ -330,7 +358,9 @@ class Database:
                     files_scanned = excluded.files_scanned,
                     lines_scanned = excluded.lines_scanned,
                     ai_requests_made = excluded.ai_requests_made,
-                    scanners_used = excluded.scanners_used
+                    scanners_used = excluded.scanners_used,
+                    source_type = excluded.source_type,
+                    repo_url = excluded.repo_url
                 """,
                 (
                     report.scan_id,
@@ -343,6 +373,8 @@ class Database:
                     int(metrics.lines_scanned),
                     int(metrics.ai_requests_made),
                     json.dumps(metrics.scanners_used),
+                    getattr(report, "source_type", "local") or "local",
+                    getattr(report, "repo_url", None),
                 ),
             )
             connection.execute("DELETE FROM findings WHERE scan_id = ?", (report.scan_id,))
@@ -388,6 +420,8 @@ class Database:
                 ai_requests_made=int(scan["ai_requests_made"]),
                 scanners_used=json.loads(scan["scanners_used"] or "[]"),
             ),
+            source_type=(scan["source_type"] or "local") if "source_type" in scan.keys() else "local",
+            repo_url=scan["repo_url"] if "repo_url" in scan.keys() else None,
             findings=findings,
         )
 
@@ -684,6 +718,96 @@ class Database:
         return events
 
     # -- validation logs ---------------------------------------------------
+
+    # -- vibe checkpoints --------------------------------------------------
+    def save_checkpoint(self, record: dict) -> None:
+        """Persist checkpoint metadata; the snapshot itself stays on disk."""
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO checkpoints (checkpoint_id, workspace_path, label, file_count, total_bytes,
+                                         snapshot_path, manifest_json, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(checkpoint_id) DO UPDATE SET
+                    label = excluded.label,
+                    file_count = excluded.file_count,
+                    total_bytes = excluded.total_bytes,
+                    snapshot_path = excluded.snapshot_path,
+                    manifest_json = excluded.manifest_json
+                """,
+                (
+                    record["checkpoint_id"],
+                    record["workspace_path"],
+                    record.get("label", ""),
+                    int(record.get("file_count", 0)),
+                    int(record.get("total_bytes", 0)),
+                    record["snapshot_path"],
+                    json.dumps(record.get("manifest", [])),
+                    record["created_at"],
+                ),
+            )
+
+    def list_checkpoints(self, workspace_path: str | None = None, limit: int = 50) -> list[dict]:
+        limit = max(1, min(int(limit), 500))
+        sql = "SELECT * FROM checkpoints"
+        params: list[object] = []
+        if workspace_path:
+            sql += " WHERE workspace_path = ?"
+            params.append(workspace_path)
+        sql += " ORDER BY created_at DESC LIMIT ?"
+        params.append(limit)
+        with self.connect() as connection:
+            rows = connection.execute(sql, tuple(params)).fetchall()
+        return [self._checkpoint_row(row) for row in rows]
+
+    def get_checkpoint(self, checkpoint_id: str) -> dict | None:
+        with self.connect() as connection:
+            row = connection.execute(
+                "SELECT * FROM checkpoints WHERE checkpoint_id = ?", (checkpoint_id,)
+            ).fetchone()
+        return self._checkpoint_row(row) if row is not None else None
+
+    @staticmethod
+    def _checkpoint_row(row) -> dict:
+        return {
+            "checkpoint_id": row["checkpoint_id"],
+            "workspace_path": row["workspace_path"],
+            "label": row["label"],
+            "file_count": int(row["file_count"]),
+            "total_bytes": int(row["total_bytes"]),
+            "snapshot_path": row["snapshot_path"],
+            "manifest": json.loads(row["manifest_json"] or "[]"),
+            "created_at": row["created_at"],
+        }
+
+    # -- BYOK settings (never stores the key itself) ------------------------
+    def save_ai_settings(self, provider: str, model: str, key_last4: str | None) -> None:
+        with self.connect() as connection:
+            connection.execute(
+                """
+                INSERT INTO ai_settings (id, provider, model, key_last4, updated_at)
+                VALUES (1, ?, ?, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET
+                    provider = excluded.provider,
+                    model = excluded.model,
+                    key_last4 = excluded.key_last4,
+                    updated_at = excluded.updated_at
+                """,
+                (provider, model, key_last4, _utc_now()),
+            )
+
+    def get_ai_settings(self) -> dict | None:
+        with self.connect() as connection:
+            row = connection.execute("SELECT * FROM ai_settings WHERE id = 1").fetchone()
+        if row is None:
+            return None
+        return {
+            "provider": row["provider"],
+            "model": row["model"],
+            "key_last4": row["key_last4"],
+            "updated_at": row["updated_at"],
+        }
+
     def log_validation(self, patch_id: str, stage: str, ok: bool, detail: str = "") -> None:
         with self.connect() as connection:
             connection.execute(

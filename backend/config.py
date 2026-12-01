@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,7 +23,13 @@ class Settings(BaseSettings):
     env: Literal["development", "test", "production"] = Field(default="development")
     host: str = Field(default="127.0.0.1")
     port: int = Field(default=8000, ge=1, le=65535)
-    db_path: Path = Field(default=Path(".codeguard/codeguard.db"))
+    # `CODEGUARD_DB` is what the CLI, the API and the tests have always used;
+    # accept it as well as the prefixed `CODEGUARD_DB_PATH` so a single env var
+    # points every entry point (including Alembic) at the same file.
+    db_path: Path = Field(
+        default=Path(".codeguard/codeguard.db"),
+        validation_alias=AliasChoices("CODEGUARD_DB", "CODEGUARD_DB_PATH"),
+    )
     policy_file: Path = Field(default=Path(".codeguard.yaml"))
     offline_only: bool = Field(default=True)
     enable_ai: bool = Field(default=False)

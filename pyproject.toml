@@ -23,6 +23,10 @@ dependencies = [
   "rich>=13.7",
   "httpx>=0.26",
   "psutil>=5.9",
+  # Hybrid features: MCP server, OS-keychain key storage, encrypted vault fallback.
+  "mcp>=1.2",
+  "keyring>=24.0",
+  "cryptography>=42.0",
 ]
 
 [project.optional-dependencies]

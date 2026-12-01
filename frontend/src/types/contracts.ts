@@ -443,3 +443,68 @@ export const FEEDBACK_OPTIONS: { verdict: FeedbackVerdict; label: string; hint: 
   },
   { verdict: "false_positive", label: "False positive", hint: "The pattern is safe in this context" },
 ];
+
+// ---------------------------------------------------------------------------
+// Hybrid workflows (Task 2A backend surface)
+// ---------------------------------------------------------------------------
+export interface GitHubScanRequest {
+  repo_url: string;
+  branch?: string;
+  github_token?: string | null;
+  generate_agents_md?: boolean;
+}
+
+export interface GitHubScanResponse {
+  report: ScanReport;
+  repo_url: string;
+  branch: string;
+  owner: string;
+  repo: string;
+  agents_md: string | null;
+}
+
+export interface CheckpointInfo {
+  checkpoint_id: string;
+  workspace_path: string;
+  label: string;
+  file_count: number;
+  total_bytes: number;
+  created_at: string;
+}
+
+export interface CheckpointRestoreResult {
+  checkpoint_id: string;
+  workspace_path: string;
+  restored_files: number;
+  files_removed: number;
+}
+
+export interface AISettingsStatus {
+  configured: boolean;
+  provider: string | null;
+  model: string | null;
+  last4: string | null;
+  updated_at: string | null;
+  available_providers: string[];
+}
+
+export interface AISettingsUpdate {
+  provider: string;
+  model?: string | null;
+  api_key?: string | null;
+}
+
+export interface ExplainResponse {
+  finding_id: string;
+  provider: string;
+  model: string;
+  explanation: string;
+}
+
+export const AI_PROVIDERS: { id: string; label: string; hint: string; needsKey: boolean; model: string }[] = [
+  { id: "gemini", label: "Google Gemini", hint: "generativelanguage.googleapis.com", needsKey: true, model: "gemini-2.0-flash" },
+  { id: "openai", label: "OpenAI", hint: "api.openai.com", needsKey: true, model: "gpt-4o-mini" },
+  { id: "anthropic", label: "Anthropic", hint: "api.anthropic.com", needsKey: true, model: "claude-3-5-sonnet-latest" },
+  { id: "openrouter", label: "OpenRouter", hint: "openrouter.ai", needsKey: true, model: "openai/gpt-4o-mini" },
+  { id: "ollama", label: "Ollama (local)", hint: "localhost:11434", needsKey: false, model: "llama3.2" },
+];

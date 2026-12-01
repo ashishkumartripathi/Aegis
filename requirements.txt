@@ -1,3 +1,4 @@
+-e git+https://github.com/ashishkumartripathi/CodeGuard-AI.git@3ef5f02b5219d11cfe8fba958b41d08801b0d5af#egg=codeguard_ai
 alembic==1.20.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
@@ -8,8 +9,8 @@ CacheControl==0.15.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
 click==8.5.1
--e git+https://github.com/ashishkumartripathi/CodeGuard-AI.git@3ef5f02b5219d11cfe8fba958b41d08801b0d5af#egg=codeguard_ai
 colorama==0.4.6
+cryptography==50.0.2
 cyclonedx-python-lib==11.13.0
 defusedxml==0.7.1
 fastapi==0.165.0
@@ -20,12 +21,14 @@ httptools==0.9.0
 httpx==0.29.0
 idna==3.20
 iniconfig==2.3.1
+keyring==25.7.0
 libcst==1.9.0
 license-expression==30.4.4
 lxml==6.2.1
 Mako==1.4.3
 markdown-it-py==4.3.0
 MarkupSafe==3.0.4
+mcp==2.3.0
 mdurl==0.1.2
 msgpack==1.2.4
 opentelemetry-api==1.45.2
@@ -39,13 +42,13 @@ platformdirs==4.14.9
 pluggy==1.7.0
 psutil==7.2.2
 py-serializable==2.2.0
-pydantic==2.14.4
 pydantic-settings==2.16.3
+pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.0
 pyparsing==3.3.3
-pytest==9.2.0
 pytest-timeout==2.4.0
+pytest==9.2.0
 python-dotenv==1.2.4
 python-pptx==1.0.2
 PyYAML==6.0.4

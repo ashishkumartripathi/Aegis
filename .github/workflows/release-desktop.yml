@@ -1,0 +1,250 @@
+name: Release desktop
+
+# Cross-platform release pipeline for the CodeGuard AI desktop app.
+#
+# Two contracts this file has to keep:
+#
+# 1. Tauri resolves `bundle.externalBin: binaries/codeguard-engine` to
+#    `binaries/codeguard-engine-<target-triple>[.exe]`, so the sidecar is frozen
+#    per matrix entry on its own runner (PyInstaller cannot cross-compile).
+# 2. The download links on the marketing site point at fixed release asset names
+#    (CodeGuard-<version>-win-x64.exe, -aarch64.dmg, -x86_64.AppImage, SHA256SUMS).
+#    Tauri's own bundle names are "CodeGuard AI_1.0.0_x64-setup.exe" and friends,
+#    so every job stages its bundles under the canonical name before uploading.
+#    Without that staging step the site would advertise URLs that 404.
+#
+# The release stays a draft until the checksums job has verified every artifact;
+# only then is it published, so a failed matrix never exposes half a release.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-desktop-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "22"
+
+jobs:
+  prepare:
+    name: Create draft release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Create or reuse the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $RELEASE_TAG already exists - reusing it"
+          else
+            gh release create "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --draft \
+              --target "$GITHUB_SHA" \
+              --title "CodeGuard AI ${RELEASE_TAG#v}" \
+              --notes-file .github/release-notes.md
+          fi
+
+  build:
+    name: ${{ matrix.label }}
+    needs: prepare
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            triple: x86_64-pc-windows-msvc
+            bundles: nsis,msi
+            artifact: codeguard-windows-x64
+            label: Windows x64 (NSIS + MSI)
+          - os: ubuntu-22.04
+            triple: x86_64-unknown-linux-gnu
+            bundles: appimage,deb
+            artifact: codeguard-linux-x64
+            label: Linux x64 (AppImage + deb)
+          - os: macos-latest
+            triple: aarch64-apple-darwin
+            bundles: dmg
+            artifact: codeguard-macos-arm64
+            label: macOS arm64 (dmg)
+          # macos-latest is arm64; the last hosted Intel image is macos-15-intel.
+          - os: macos-15-intel
+            triple: x86_64-apple-darwin
+            bundles: dmg
+            artifact: codeguard-macos-x64
+            label: macOS x64 (dmg)
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf xdg-utils libfuse2 file
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            frontend/package-lock.json
+            desktop/package-lock.json
+
+      - name: Install Rust ${{ matrix.triple }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.triple }}
+
+      - name: Cache Rust artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri -> target
+          key: ${{ matrix.triple }}
+
+      - name: Install engine dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e . pyinstaller
+
+      - name: Build the React console
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Freeze the engine sidecar
+        run: python desktop/build_sidecar.py --target "${{ matrix.triple }}"
+
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+
+      - name: Build the app and its bundles
+        working-directory: desktop
+        run: npm run tauri build -- --target ${{ matrix.triple }} --bundles ${{ matrix.bundles }}
+
+      - name: Stage canonical asset names
+        shell: bash
+        env:
+          TRIPLE: ${{ matrix.triple }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./desktop/src-tauri/tauri.conf.json').version")
+          BUNDLES="desktop/src-tauri/target/${TRIPLE}/release/bundle"
+          echo "version=${VERSION} bundles=${BUNDLES}"
+          ls -R "$BUNDLES" || true
+
+          mkdir -p dist
+          shopt -s nullglob
+
+          stage() {
+            if [ -f "$1" ]; then
+              cp "$1" "dist/$2"
+              echo "staged $2"
+            fi
+          }
+
+          for f in "$BUNDLES"/nsis/*-setup.exe; do stage "$f" "CodeGuard-${VERSION}-win-x64.exe"; done
+          for f in "$BUNDLES"/msi/*.msi;        do stage "$f" "CodeGuard-${VERSION}-win-x64.msi"; done
+          for f in "$BUNDLES"/appimage/*.AppImage; do stage "$f" "CodeGuard-${VERSION}-x86_64.AppImage"; done
+          for f in "$BUNDLES"/deb/*.deb;        do stage "$f" "CodeGuard-${VERSION}-amd64.deb"; done
+          for f in "$BUNDLES"/dmg/*.dmg; do
+            case "$f" in
+              *aarch64*) stage "$f" "CodeGuard-${VERSION}-aarch64.dmg" ;;
+              *)         stage "$f" "CodeGuard-${VERSION}-x64.dmg" ;;
+            esac
+          done
+
+          if [ -z "$(ls -A dist)" ]; then
+            echo "::error::no bundles were produced for ${TRIPLE}"
+            exit 1
+          fi
+          ls -l dist
+
+      - name: Upload the assets to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+
+      - name: Keep the assets for the checksum job
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          retention-days: 7
+          path: dist/*
+
+  checksums:
+    name: Publish SHA256SUMS
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Download every installer
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate and verify SHA256SUMS
+        run: |
+          set -euo pipefail
+          cd dist
+          ls -l
+          # Relative, sorted, no "./" prefix: the shape `sha256sum -c` expects.
+          find . -type f ! -name SHA256SUMS -print0 \
+            | sort -z \
+            | xargs -0 sha256sum \
+            | sed 's|  \./|  |' > SHA256SUMS
+          echo "--- SHA256SUMS ---"
+          cat SHA256SUMS
+          echo "--- verify ---"
+          sha256sum -c SHA256SUMS
+
+      - name: Attach the manifest and publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" dist/SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$RELEASE_TAG" --draft=false --repo "$GITHUB_REPOSITORY"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,assets \
+            --jq '.tagName, "draft=\(.isDraft)", (.assets[] | "\(.name)  \(.size) bytes")'

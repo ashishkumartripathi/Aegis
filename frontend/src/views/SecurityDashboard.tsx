@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bot, Loader2, Play, ShieldCheck, Sparkles, Terminal } from "lucide-react";
 import MetricsHeader from "../components/MetricsHeader";
+import SourceBar from "../components/SourceBar";
 import SeverityCharts from "../components/SeverityCharts";
 import FindingsTable from "../components/FindingsTable";
 import type { Theme } from "../theme/palette";
@@ -8,6 +9,7 @@ import type {
   AgentGoalRequest,
   AgentRunState,
   ExploitabilityAssessment,
+  GitHubScanRequest,
   ScanReport,
   UnifiedFinding,
 } from "../types/contracts";
@@ -25,6 +27,10 @@ interface Props {
   error: string | null;
   onLaunchAgent: (payload: AgentGoalRequest) => Promise<void>;
   onQuickScan: (path: string) => Promise<void>;
+  onGithubScan: (payload: GitHubScanRequest) => Promise<void>;
+  agentsMd: string | null;
+  githubMeta: { repo_url: string; branch: string } | null;
+  onDismissAgentsMd: () => void;
   onSelectFinding: (finding: UnifiedFinding) => void;
   selectedId: string | null;
 }
@@ -45,6 +51,10 @@ export default function SecurityDashboard({
   error,
   onLaunchAgent,
   onQuickScan,
+  onGithubScan,
+  agentsMd,
+  githubMeta,
+  onDismissAgentsMd,
   onSelectFinding,
   selectedId,
 }: Props) {
@@ -64,6 +74,15 @@ export default function SecurityDashboard({
 
   return (
     <div className="space-y-4">
+      <SourceBar
+        busy={busy}
+        onLocalScan={onQuickScan}
+        onGithubScan={onGithubScan}
+        agentsMd={agentsMd}
+        githubMeta={githubMeta}
+        onDismissAgentsMd={onDismissAgentsMd}
+      />
+
       <section className="card animate-fade-up p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
           <div>

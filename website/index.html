@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fafafb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0c0d10" media="(prefers-color-scheme: dark)" />
+    <title>CodeGuard AI — Let AI build. Let CodeGuard verify.</title>
+    <meta
+      name="description"
+      content="CodeGuard AI is the verification layer for AI-written code: a native desktop and mobile app, a first-class MCP server and a CLI. Offline folder audits, GitHub repository reviews, sub-3ms agent hooks."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CodeGuard AI — Let AI build. Let CodeGuard verify." />
+    <meta
+      property="og:description"
+      content="Guardrails, AST symbol verification and sandbox-proven remediation for every AI coding agent you run — on Windows, macOS, Linux, iOS and Android."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Resolve the theme before first paint so there is no flash of the wrong canvas.
+      (function () {
+        try {
+          var stored = localStorage.getItem("codeguard-theme");
+          var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = stored === "light" || stored === "dark" ? stored : prefersDark ? "dark" : "light";
+          document.documentElement.classList.toggle("dark", theme === "dark");
+          document.documentElement.dataset.theme = theme;
+        } catch (error) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

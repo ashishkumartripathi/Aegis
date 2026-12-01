@@ -1,0 +1,322 @@
+@import "tailwindcss";
+
+/* Class-based dark mode: the toggle owns the `dark` class on <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   Theme tokens
+   Light is the default reading experience; `.dark` swaps every value in place.
+   Components keep using semantic names (bg-carbon, text-chalk, border-hair),
+   so the whole site re-themes without a single conditional class.
+--------------------------------------------------------------------------- */
+:root {
+  color-scheme: light;
+
+  --bg-canvas: #fafafb;
+  --bg-card: #ffffff;
+  --bg-sunken: #f4f4f5;
+
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent: #15803d;
+  --accent-strong: #16a34a;
+  --accent-contrast: #ffffff;
+  --accent-soft: rgba(21, 128, 61, 0.09);
+
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.09);
+
+  --border-subtle: #e4e4e7;
+  --border-strong: #d4d4d8;
+
+  --grid-line: rgba(15, 23, 42, 0.055);
+  --scanline: rgba(15, 23, 42, 0.04);
+  --code-bg: #f7f8fa;
+
+  --surface-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 12px 32px -16px rgba(15, 23, 42, 0.14);
+  --surface-shadow-lg: 0 2px 4px rgba(15, 23, 42, 0.06), 0 32px 64px -32px rgba(15, 23, 42, 0.22);
+
+  --scene-glow: rgba(22, 163, 74, 0.18);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --bg-canvas: #0c0d10;
+  --bg-card: #13151a;
+  --bg-sunken: #0a0b0e;
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #9a9ba5;
+  --text-muted: #71727c;
+
+  --accent: #b8f200;
+  --accent-strong: #c8ff00;
+  --accent-contrast: #0b0c0f;
+  --accent-soft: rgba(184, 242, 0, 0.1);
+
+  --danger: #ff2a54;
+  --danger-soft: rgba(255, 42, 84, 0.12);
+
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --grid-line: rgba(255, 255, 255, 0.05);
+  --scanline: rgba(255, 255, 255, 0.035);
+  --code-bg: #0a0b0e;
+
+  --surface-shadow: 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 48px -24px rgba(0, 0, 0, 0.7);
+  --surface-shadow-lg: 0 1px 0 rgba(255, 255, 255, 0.05), 0 40px 80px -40px rgba(0, 0, 0, 0.85);
+
+  --scene-glow: rgba(200, 255, 0, 0.16);
+}
+
+/* `inline` keeps utilities pointing at the live variables, so a class swap on
+   <html> re-themes every element without re-generating CSS. */
+@theme inline {
+  --color-obsidian: var(--bg-canvas);
+  --color-carbon: var(--bg-card);
+  --color-carbon-2: var(--bg-sunken);
+  --color-hair: var(--border-subtle);
+  --color-hair-strong: var(--border-strong);
+  --color-lime: var(--accent);
+  --color-lime-soft: var(--accent-soft);
+  --color-crimson: var(--danger);
+  --color-crimson-soft: var(--danger-soft);
+  --color-ash: var(--text-secondary);
+  --color-chalk: var(--text-primary);
+
+  --font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background-color: var(--bg-canvas);
+    scroll-behavior: auto;
+    /* Lenis writes transform offsets; without this the document can be nudged
+       sideways by a single overflowing child. */
+    overflow-x: hidden;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    font-feature-settings: "cv05" 1;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  /* Balanced product headings — sentence case, tight tracking, no shouting. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    line-height: 1.08;
+    margin: 0;
+    color: var(--text-primary);
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  @media (pointer: fine) {
+    body[data-custom-cursor="on"],
+    body[data-custom-cursor="on"] * {
+      cursor: none;
+    }
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg-canvas);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 8px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+  }
+}
+
+@layer utilities {
+  .telemetry-grid {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 72px 72px;
+  }
+
+  .telemetry-grid-fine {
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+
+  .hairline {
+    border: 1px solid var(--border-subtle);
+  }
+
+  .hair-t {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .hair-b {
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .card-surface {
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--surface-shadow);
+  }
+
+  .core-vignette {
+    background: radial-gradient(circle at 50% 45%, transparent 0%, var(--bg-canvas) 92%);
+    opacity: 0.85;
+  }
+
+  .glow-lime {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 35%, transparent),
+      0 0 42px -14px color-mix(in oklab, var(--accent) 55%, transparent);
+  }
+
+  .glow-crimson {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--danger) 40%, transparent),
+      0 0 40px -14px color-mix(in oklab, var(--danger) 55%, transparent);
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  /* Product-scale display type: comfortable, not a wall of shouting caps. */
+  .display-xl {
+    font-family: var(--font-display);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.06;
+    font-size: clamp(2.5rem, 4.5vw, 3.75rem);
+    color: var(--text-primary);
+    /* Safety net for a viewport change without a reload: never let the headline
+       establish a min-content width wider than its column. */
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scanlines::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      to bottom,
+      var(--scanline) 0px,
+      var(--scanline) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+  }
+
+  .notch {
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 38s linear infinite;
+  }
+
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+
+  .pulse-dot {
+    animation: pulse-dot 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.35;
+      transform: scale(0.82);
+    }
+  }
+
+  .blink {
+    animation: blink 1.05s steps(2, start) infinite;
+  }
+
+  @keyframes blink {
+    to {
+      visibility: hidden;
+    }
+  }
+
+  @keyframes fadeUp {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 6px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .pulse-dot,
+  .blink {
+    animation: none !important;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    transition: none;
+  }
+}

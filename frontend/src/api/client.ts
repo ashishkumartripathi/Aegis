@@ -1,9 +1,16 @@
 import type {
+  AISettingsStatus,
+  AISettingsUpdate,
   AgentGoalRequest,
   AgentRunState,
   AgentRunSummary,
+  CheckpointInfo,
+  CheckpointRestoreResult,
+  ExplainResponse,
   FeedbackStats,
   FeedbackVerdict,
+  GitHubScanRequest,
+  GitHubScanResponse,
   GuardianEvent,
   PatchApprovalResult,
   PatchProposal,
@@ -14,7 +21,12 @@ import type {
   VerifiedFeedback,
 } from "../types/contracts";
 
-const BASE = "/api";
+// In a browser the API is same-origin behind the FastAPI mount; the Tauri webview
+// is served from tauri://localhost, so it has to address the engine explicitly.
+const BASE =
+  typeof window !== "undefined" && "__TAURI_INTERNALS__" in window
+    ? "http://127.0.0.1:8000/api"
+    : "/api";
 
 export class ApiError extends Error {
   status: number;
@@ -115,4 +127,35 @@ export const api = {
 
   // -- Guardian: live coding-agent decisions --------------------------------
   listGuardianEvents: (limit = 30) => request<GuardianEvent[]>(`/guardian/events?limit=${limit}`),
+
+  // -- Online GitHub auditing ----------------------------------------------
+  scanGithub: (payload: GitHubScanRequest) =>
+    request<GitHubScanResponse>("/scans/github", { method: "POST", body: JSON.stringify(payload) }),
+
+  // -- Vibe-checkpoints ------------------------------------------------------
+  listCheckpoints: (workspace?: string) =>
+    request<CheckpointInfo[]>(
+      workspace ? `/checkpoints?workspace_path=${encodeURIComponent(workspace)}` : "/checkpoints",
+    ),
+
+  createCheckpoint: (workspacePath: string, label: string) =>
+    request<CheckpointInfo>("/checkpoints", {
+      method: "POST",
+      body: JSON.stringify({ workspace_path: workspacePath, label }),
+    }),
+
+  restoreCheckpoint: (checkpointId: string, workspacePath?: string) =>
+    request<CheckpointRestoreResult>(`/checkpoints/${encodeURIComponent(checkpointId)}/restore`, {
+      method: "POST",
+      body: JSON.stringify({ workspace_path: workspacePath ?? null }),
+    }),
+
+  // -- BYOK cloud AI ---------------------------------------------------------
+  getAiSettings: () => request<AISettingsStatus>("/settings/ai"),
+
+  updateAiSettings: (payload: AISettingsUpdate) =>
+    request<AISettingsStatus>("/settings/ai", { method: "POST", body: JSON.stringify(payload) }),
+
+  explainFinding: (findingId: string) =>
+    request<ExplainResponse>(`/findings/${encodeURIComponent(findingId)}/explain`, { method: "POST" }),
 };
