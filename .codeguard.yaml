@@ -1,0 +1,30 @@
+﻿# CodeGuard AI — Team Governance & Guardrail Policy
+# Commit this file to your repository so every developer's AI coding agent
+# (OpenAI Codex, Claude Code, Google Antigravity) enforces the same rules.
+
+version: 1
+project:
+  name: default-workspace
+  mode: enforce # enforce | monitor
+
+guardrails:
+  block_severities:
+    - critical
+  warn_severities:
+    - high
+  require_human_approval_for_patches: true
+  redact_secrets_in_logs: true
+
+verification:
+  block_unverified_packages: true
+  block_hallucinated_symbols: true
+  allowed_internal_packages: []
+
+compliance:
+  export_formats:
+    - json
+    - html
+  sandbox_validation:
+    require_syntax_check: true
+    require_tests_pass: true
+    require_clean_rescan: true

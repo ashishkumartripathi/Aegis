@@ -323,5 +323,51 @@ def hook(
         raise typer.Exit(code=2)
 
 
+@app.command()
+def init(
+    path: Path = typer.Argument(Path('.'), help='Workspace directory to initialize.'),
+    agent: str = typer.Option('all', '--agent', help='all | codex | claude-code | antigravity'),
+    force: bool = typer.Option(False, '--force', help='Overwrite existing .codeguard.yaml policy.'),
+) -> None:
+    '''Initialize team guardrail policy (.codeguard.yaml) and coding-agent hooks.'''
+    target = path.resolve()
+    target.mkdir(parents=True, exist_ok=True)
+    policy_file = target / '.codeguard.yaml'
+
+    if policy_file.exists() and not force:
+        console.print(f'[yellow]Policy already exists:[/yellow] {policy_file} (use --force to overwrite)')
+    else:
+        policy_template = (
+            '# CodeGuard AI - Team Governance & Guardrail Policy\n'
+            'version: 1\n'
+            f'project:\n  name: {target.name}\n  mode: enforce\n\n'
+            'guardrails:\n'
+            '  block_severities:\n    - critical\n'
+            '  warn_severities:\n    - high\n'
+            '  require_human_approval_for_patches: true\n'
+            '  redact_secrets_in_logs: true\n\n'
+            'verification:\n'
+            '  block_unverified_packages: true\n'
+            '  block_hallucinated_symbols: true\n'
+            '  allowed_internal_packages: []\n'
+        )
+        policy_file.write_text(policy_template, encoding='utf-8')
+        console.print(f'[green]Created team policy:[/green] {policy_file}')
+
+    agents = ['codex', 'claude-code', 'antigravity'] if agent == 'all' else [agent]
+    table = Table(title='CodeGuard Agent Guardrails Ready', show_header=True, header_style='bold cyan')
+    table.add_column('Agent')
+    table.add_column('PreToolUse Hook')
+    table.add_column('PostToolUse Hook')
+    for ag in agents:
+        table.add_row(
+            ag,
+            f'codeguard hook pre-tool --agent {ag}',
+            f'codeguard hook post-tool --agent {ag}',
+        )
+    console.print(table)
+    console.print('[dim]Next: run codeguard scan . or codeguard serve to open the Guardian Console.[/dim]')
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(app())
