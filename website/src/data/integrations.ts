@@ -102,15 +102,34 @@ export interface Installer {
   size: string;
   filename: string;
   cta: string;
+  /** Absolute download URL (GitHub Release asset). Falls back to /downloads/<filename>. */
+  url?: string;
   features: string[];
   /** Real SHA-256 of the published artifact, filled in by publish-installer.ps1. */
   sha256?: string;
+}
+
+/**
+ * Desktop builds are published as GitHub Release assets, not as files in
+ * `website/public/downloads/` — that directory is gitignored, so a static host
+ * would deploy the card but 404 the binary. Keep one base constant here so a
+ * version bump is a single edit.
+ */
+export const RELEASE_BASE =
+  "https://github.com/ashishkumartripathi/CodeGuard-AI/releases/download/v1.0.0";
+
+/** Where a download card should point: store page, release asset, or local file. */
+export function installerHref(item: Installer): string {
+  return item.url ?? `/downloads/${item.filename}`;
 }
 
 export const release = {
   version: "v1.0.0",
   channel: "stable",
   date: "November 2026",
+  /** Multi-platform manifest attached to the same release. */
+  checksumsUrl: `${RELEASE_BASE}/SHA256SUMS`,
+  releaseUrl: "https://github.com/ashishkumartripathi/CodeGuard-AI/releases/tag/v1.0.0",
 };
 
 export const installers: Installer[] = [
@@ -121,19 +140,20 @@ export const installers: Installer[] = [
     formats: [".exe", ".msi"],
     size: "41 MB",
     filename: "CodeGuard-1.0.0-win-x64.exe",
+    url: `${RELEASE_BASE}/CodeGuard-1.0.0-win-x64.exe`,
     cta: "Download for Windows",
     features: ["System Tray Guardian", "Offline folder audits", "Native keychain vault"],
-    sha256: "e2e5238a07626f8ff6b5a8c37e1e258c3b1e2b3888e6ea69e2a783bf69ac8e7d",
   },
   {
     id: "macos",
     os: "macOS",
-    arch: "Apple Silicon & Intel",
+    arch: "Apple Silicon · Intel build attached",
     formats: [".dmg"],
     size: "52 MB",
-    filename: "CodeGuard-1.0.0-universal.dmg",
+    filename: "CodeGuard-1.0.0-aarch64.dmg",
+    url: `${RELEASE_BASE}/CodeGuard-1.0.0-aarch64.dmg`,
     cta: "Download for macOS",
-    features: ["Universal binary", "Keychain integration", "Menu bar guardian"],
+    features: ["Native arm64 + x64 dmg", "Keychain integration", "Menu bar guardian"],
   },
   {
     id: "linux",
@@ -142,6 +162,7 @@ export const installers: Installer[] = [
     formats: [".AppImage", ".deb"],
     size: "47 MB",
     filename: "CodeGuard-1.0.0-x86_64.AppImage",
+    url: `${RELEASE_BASE}/CodeGuard-1.0.0-x86_64.AppImage`,
     cta: "Download for Linux",
     features: ["AppImage + .deb", "systemd socket", "Headless MCP server"],
   },

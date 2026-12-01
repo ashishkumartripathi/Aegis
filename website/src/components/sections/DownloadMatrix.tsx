@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, Laptop, Monitor, Smartphone, Tablet, Terminal } from "lucide-react";
-import { installers, release } from "../../data/integrations";
+import { installerHref, installers, release } from "../../data/integrations";
 import type { OsId } from "../../lib/os";
 
 const OS_ICON: Record<OsId, typeof Monitor> = {
@@ -45,7 +45,7 @@ export default function DownloadMatrix() {
           {installers.map((item) => {
             const Icon = OS_ICON[item.id];
             const store = STORE_URL[item.id];
-            const href = store ?? `/downloads/${item.filename}`;
+            const href = store ?? installerHref(item);
             const open = checksumFor === item.id;
 
             return (
@@ -132,9 +132,26 @@ export default function DownloadMatrix() {
         </div>
 
         <p className="mt-6 text-[13px] leading-relaxed text-ash">
-          Every build is signed. Checksums are published as{" "}
-          <span className="font-mono text-[12px] text-chalk">SHA256SUMS</span> next to the artifacts, and
-          the desktop apps verify their own update payload before installing.
+          Artifacts are unsigned, so the OS may warn on first launch. Every platform's SHA-256 is
+          published in{" "}
+          <a
+            href={release.checksumsUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono text-[12px] text-chalk underline decoration-hair-strong underline-offset-2 transition-colors hover:text-lime"
+          >
+            SHA256SUMS
+          </a>{" "}
+          on the{" "}
+          <a
+            href={release.releaseUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-chalk underline decoration-hair-strong underline-offset-2 transition-colors hover:text-lime"
+          >
+            {release.version} release
+          </a>
+          .
         </p>
       </div>
     </section>

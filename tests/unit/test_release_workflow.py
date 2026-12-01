@@ -88,23 +88,50 @@ def test_sidecar_names_match_the_tauri_external_bin_contract(build_sidecar) -> N
         assert path.parent.name == "binaries"
 
 
-def test_tauri_action_receives_target_and_bundles(workflow) -> None:
-    action_steps = [s for s in workflow["jobs"]["build"]["steps"] if "tauri-action" in str(s.get("uses"))]
-    assert action_steps, "tauri-action is not used"
-    with_ = action_steps[0]["with"]
-    assert with_["projectPath"] == "desktop"
-    assert "--target" in with_["args"]
-    assert "--bundles" in with_["args"]
-    assert with_["tagName"] == "${{ env.RELEASE_TAG }}"
+def test_build_step_targets_the_matrix_triple(workflow) -> None:
+    """`npm run tauri build` must be told which triple and which bundle formats."""
+    steps = workflow["jobs"]["build"]["steps"]
+    builds = [s for s in steps if "tauri build" in str(s.get("run", ""))]
+    assert len(builds) == 1
+    command = builds[0]["run"]
+    assert "--target" in command
+    assert "--bundles" in command
 
 
-def test_checksums_job_publishes_a_manifest(workflow) -> None:
-    job = workflow["jobs"]["checksums"]
-    assert job["needs"] == "build"
-    commands = "\n".join(str(step.get("run", "")) for step in job["steps"])
-    assert "sha256sum" in commands
-    assert "SHA256SUMS" in commands
+def test_assets_are_staged_under_canonical_names(workflow) -> None:
+    """Tauri names bundles "CodeGuard AI_1.0.0_x64-setup.exe"; the site does not."""
+    steps = workflow["jobs"]["build"]["steps"]
+    staging = [s for s in steps if "Stage canonical asset names" in s.get("name", "")]
+    assert staging, "no step stages the release assets"
+    script = staging[0]["run"]
+    for name in ("win-x64.exe", "win-x64.msi", "x86_64.AppImage", "amd64.deb", "aarch64.dmg", "x64.dmg"):
+        assert f"CodeGuard-${{VERSION}}-{name}" in script, name
+
+
+def test_site_filenames_match_the_asset_names_ci_uploads(workflow) -> None:
+    """A card pointing at a name no job produces is a 404 on the live site."""
+    data = (REPO_ROOT / "website" / "src" / "data" / "integrations.ts").read_text(encoding="utf-8")
+    staging = next(
+        s for s in workflow["jobs"]["build"]["steps"] if "Stage canonical asset names" in s.get("name", "")
+    )["run"]
+    for filename in ("CodeGuard-1.0.0-win-x64.exe", "CodeGuard-1.0.0-aarch64.dmg",
+                     "CodeGuard-1.0.0-x86_64.AppImage"):
+        assert filename in data, f"{filename} missing from the site data"
+        assert filename.split("1.0.0-")[1] in staging, f"{filename} is never uploaded"
+
+
+def test_release_is_drafted_first_and_published_last(workflow) -> None:
+    """A failed matrix must not leave a half-populated public release."""
+    assert workflow["jobs"]["build"]["needs"] == "prepare"
+    prepare = "\n".join(str(s.get("run", "")) for s in workflow["jobs"]["prepare"]["steps"])
+    assert "--draft" in prepare
+
+    checksums = workflow["jobs"]["checksums"]
+    assert checksums["needs"] == "build"
+    commands = "\n".join(str(step.get("run", "")) for step in checksums["steps"])
+    assert "sha256sum -c SHA256SUMS" in commands
     assert "gh release upload" in commands
+    assert "--draft=false" in commands
 
 
 def test_shell_passes_its_pid_to_the_engine() -> None:

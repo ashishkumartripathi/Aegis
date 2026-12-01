@@ -14,7 +14,7 @@ import SecurityCoreScene from "../canvas/SecurityCoreScene";
 import KineticHeading from "../motion/KineticHeading";
 import { scrollToId } from "../motion/SmoothScroll";
 import { detectOs, OS_ORDER, type OsId } from "../../lib/os";
-import { installers, release } from "../../data/integrations";
+import { installerHref, installers, release } from "../../data/integrations";
 
 const OS_ICON: Record<OsId, typeof Monitor> = {
   windows: Monitor,
@@ -40,7 +40,7 @@ export default function HeroSection() {
 
   const installer = installers.find((item) => item.id === selected) ?? installers[0];
   const isStore = installer.id === "ios" || installer.id === "android";
-  const downloadHref = isStore ? "#download" : `/downloads/${installer.filename}`;
+  const downloadHref = isStore ? "#download" : installerHref(installer);
 
   return (
     <section className="relative pt-16">
@@ -138,8 +138,16 @@ export default function HeroSection() {
               <div className="mt-3 rounded-lg border border-hair bg-carbon/60 p-3">
                 <p className="font-mono text-[11px] text-chalk">{installer.filename}</p>
                 <p className="mt-1.5 font-mono text-[10.5px] leading-relaxed text-ash">
-                  Checksums ship in <span className="text-chalk">SHA256SUMS</span> next to every
-                  artifact. Verify after download:
+                  Checksums ship in{" "}
+                  <a
+                    href={release.checksumsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-chalk underline decoration-hair-strong underline-offset-2 transition-colors hover:text-lime"
+                  >
+                    SHA256SUMS
+                  </a>{" "}
+                  on the release. Verify after download:
                 </p>
                 <code className="mt-2 block rounded bg-carbon-2 px-2 py-1.5 font-mono text-[10.5px] text-chalk">
                   shasum -a 256 {installer.filename}
