@@ -43,7 +43,7 @@ include = ["backend*", "cli*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --cov=backend --cov=cli --cov-report=term-missing"
+addopts = "-ra"
 timeout = 600
 
 [tool.ruff]
