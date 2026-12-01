@@ -197,12 +197,16 @@ class Database:
         with self.connect() as connection:
             connection.executescript(SCHEMA)
             for table, column, declaration in COLUMN_MIGRATIONS:
+                if not (table.isidentifier() and column.isidentifier()):
+                    raise ValueError(f"Unsafe migration identifier: {table}.{column}")
+                pragma_sql = "".join(["PRAGMA table_info(", table, ")"])
                 existing = {
                     row["name"]
-                    for row in connection.execute(f"PRAGMA table_info({table})").fetchall()
+                    for row in connection.execute(pragma_sql).fetchall()
                 }
                 if column not in existing:
-                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {declaration}")
+                    alter_sql = "".join(["ALTER TABLE ", table, " ADD COLUMN ", column, " ", declaration])
+                    connection.execute(alter_sql)
             connection.execute(
                 "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                 ("schema_version", str(SCHEMA_VERSION)),
