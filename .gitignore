@@ -37,3 +37,6 @@ Thumbs.db
 
 # Build artifacts: the installer is produced by desktop/publish-installer.ps1
 website/public/downloads/*.exe
+
+# PyInstaller work + spec directories for the engine sidecar (desktop/build_sidecar.py)
+build/pyinstaller*/

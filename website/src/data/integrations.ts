@@ -1,4 +1,4 @@
-﻿import type { OsId } from "../lib/os";
+import type { OsId } from "../lib/os";
 
 /* ------------------------------------------------------------------ MCP / CLI */
 
@@ -119,11 +119,11 @@ export const installers: Installer[] = [
     os: "Windows",
     arch: "10 / 11 · x64 & ARM64",
     formats: [".exe", ".msi"],
-    size: "42 MB",
+    size: "41 MB",
     filename: "CodeGuard-1.0.0-win-x64.exe",
     cta: "Download for Windows",
     features: ["System Tray Guardian", "Offline folder audits", "Native keychain vault"],
-    sha256: "0133226fae41b635eff604ba3f0058c395c5897acfb4ea542bae270042748a3f",
+    sha256: "e2e5238a07626f8ff6b5a8c37e1e258c3b1e2b3888e6ea69e2a783bf69ac8e7d",
   },
   {
     id: "macos",

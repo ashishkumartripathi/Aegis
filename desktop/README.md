@@ -15,7 +15,8 @@ React console, and every scan runs in the Python sidecar.
 
 | Concern | Behaviour |
 | --- | --- |
-| Engine lifecycle | On startup, if `127.0.0.1:8000` is already open it is reused; otherwise the sidecar is spawned as `codeguard-engine serve --host 127.0.0.1 --port 8000` and polled until it accepts connections (45 s budget). It is killed on exit. |
+| Engine lifecycle | On startup, if `127.0.0.1:8000` is already open it is reused; otherwise the sidecar is spawned as `codeguard-engine serve --host 127.0.0.1 --port 8000 --parent-pid <tauri-pid>` and polled until it accepts connections (45 s budget). It is killed on exit. |
+| Orphan protection | The engine polls the PID it was given every 2 s (`os.kill(pid, 0)` / `OpenProcess`) and exits on the first poll that finds it gone. A forced kill of the app — Task Manager, a crash, an upgrade — therefore cannot leave an engine listening on port 8000. |
 | System tray | **Open Guardian Console**, **Run Quick Scan**, **Quit CodeGuard**. Closing the window hides it — agent protection keeps running. |
 | Quick scan | The tray item emits `codeguard:quick-scan`; the console listens and routes to the Security Dashboard. |
 | Folder picker | `@tauri-apps/plugin-dialog` native directory picker, used only when `window.__TAURI_INTERNALS__` exists. The browser build keeps a text input. |
@@ -26,8 +27,10 @@ React console, and every scan runs in the Python sidecar.
 ```
 desktop/
 ├── engine_entry.py                  # PyInstaller entry point (CLI + serve + mcp)
+├── build_sidecar.py                 # freezes the sidecar for a Rust target triple
 ├── package.json                     # @tauri-apps/cli + plugins
 ├── icon-source.png                  # generated icon master
+├── publish-installer.ps1            # copies the NSIS build to website/public/downloads
 └── src-tauri/
     ├── binaries/codeguard-engine-x86_64-pc-windows-msvc.exe
     ├── capabilities/default.json    # window + sidecar scope
@@ -45,22 +48,39 @@ desktop/
 
 ## Build from source
 
+`tauri.conf.json` declares the sidecar as an `externalBin`, so Tauri resolves
+`binaries/codeguard-engine` to `binaries/codeguard-engine-<target-triple>[.exe]`
+and **fails the bundle** if that file is missing. `build_sidecar.py` produces it
+with the right name for the host (or for `--target` when you pass one).
+
 ```powershell
 # 1. engine sidecar (must exist before the Tauri build: it is an external binary)
-.\.venv\Scripts\python.exe -m PyInstaller --noconfirm --clean --onefile `
-  --name codeguard-engine-x86_64-pc-windows-msvc `
-  --distpath desktop\src-tauri\binaries `
-  --collect-submodules uvicorn --collect-submodules mcp --collect-submodules keyring `
-  --collect-submodules cryptography --collect-submodules alembic `
-  --hidden-import bandit --hidden-import libcst --hidden-import pip_audit `
-  desktop\engine_entry.py
+.\.venv\Scripts\python.exe desktop\build_sidecar.py
+#    -> desktop\src-tauri\binaries\codeguard-engine-x86_64-pc-windows-msvc.exe
+#    runs `codeguard-engine health` afterwards and fails the build if it errors
 
 # 2. console
 cd frontend; npm run build; cd ..
 
 # 3. installer
 cd desktop; npm install; npm run tauri build -- --bundles nsis
+
+# 4. publish the binary to the marketing site
+.\desktop\publish-installer.ps1
 ```
+
+`build_sidecar.py --skip-smoke-test` skips step 1's self-check (useful when you
+only want to inspect the bundle contents).
+
+### Verifying the orphan fix
+
+```powershell
+.\desktop\verify-no-orphan.ps1
+```
+
+Starts a stand-in host, points the frozen engine at it with `--parent-pid`, waits
+for `/api/health`, then `Stop-Process -Force`s the host. Passes when the engine is
+gone within the grace window, the port is free and no process is left behind.
 
 Outputs:
 
@@ -85,6 +105,39 @@ cargo tauri ios init         # then: cargo tauri ios build  (macOS + Xcode only)
 
 The mobile shells reuse `frontend/dist`; the iOS/Android companion is intended for
 approval and review, not for running scans on-device.
+
+## Release pipeline
+
+`.github/workflows/release-desktop.yml` builds every platform on the platform
+itself — PyInstaller cannot cross-compile, so the sidecar and the app are always
+produced on the same architecture.
+
+| Runner | Target triple | Bundles |
+| --- | --- | --- |
+| `windows-latest` | `x86_64-pc-windows-msvc` | NSIS `.exe`, `.msi` |
+| `ubuntu-22.04` | `x86_64-unknown-linux-gnu` | `.AppImage`, `.deb` |
+| `macos-latest` (arm64) | `aarch64-apple-darwin` | `.dmg` |
+| `macos-15-intel` | `x86_64-apple-darwin` | `.dmg` |
+
+Trigger it by pushing a version tag, or run it by hand from the Actions tab:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+gh workflow run release-desktop.yml -f tag=v1.0.0
+```
+
+Each job freezes its sidecar, runs `tauri build --target <triple>`, and uploads
+its installers to the same **draft** GitHub Release. A final job downloads every
+artifact, writes one `SHA256SUMS` manifest (`sha256sum -c` compatible) and attaches
+it to the release. Verify a download with:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Publish the draft from the Releases page once the assets look right. Signing keys
+are optional: set `TAURI_SIGNING_PRIVATE_KEY` on the macOS/Windows jobs to produce
+signed artifacts.
 
 ## Development
 

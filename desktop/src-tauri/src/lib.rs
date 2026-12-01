@@ -3,6 +3,8 @@
 //! Three responsibilities:
 //! 1. start the frozen engine sidecar on 127.0.0.1:8000 (unless something already
 //!    serves that port), wait until it accepts connections, and kill it on exit;
+//!    the sidecar also watches our PID, so a forced kill of the app cannot orphan
+//!    the engine;
 //! 2. provide a system tray so closing the window keeps protection running;
 //! 3. hand the webview a normal browser-like environment for the React console.
 
@@ -55,8 +57,21 @@ fn start_engine(app: &AppHandle) -> Result<(), String> {
         .sidecar("codeguard-engine")
         .map_err(|error| format!("sidecar not found: {error}"))?;
 
+    // Hand the engine our own PID so it can outlive no one: the Python watchdog
+    // polls this process and exits when it disappears, which covers a forced kill
+    // where RunEvent::Exit never runs.
+    let host_pid = std::process::id().to_string();
+
     let (mut rx, child) = sidecar
-        .args(["serve", "--host", ENGINE_HOST, "--port", "8000"])
+        .args([
+            "serve",
+            "--host",
+            ENGINE_HOST,
+            "--port",
+            "8000",
+            "--parent-pid",
+            host_pid.as_str(),
+        ])
         .spawn()
         .map_err(|error| format!("could not start engine: {error}"))?;
 

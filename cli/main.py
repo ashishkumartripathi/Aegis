@@ -210,9 +210,21 @@ def serve(
     host: str = typer.Option("127.0.0.1", "--host"),
     port: int = typer.Option(8000, "--port"),
     reload: bool = typer.Option(False, "--reload", help="Auto-reload on code changes (development)."),
+    parent_pid: Optional[int] = typer.Option(
+        None,
+        "--parent-pid",
+        envvar="CODEGUARD_PARENT_PID",
+        help="Exit as soon as this process disappears (used by the desktop sidecar).",
+    ),
 ) -> None:
     """Run the FastAPI backend (and the built dashboard, if present)."""
     import uvicorn
+
+    from backend.runtime.watchdog import start_parent_watchdog
+
+    watched = start_parent_watchdog(parent_pid)
+    if watched is not None:
+        console.print(f"Parent watchdog armed for [bold]pid {watched}[/bold]")
 
     console.print(f"CodeGuard AI API on [bold]http://{host}:{port}[/bold] (db={default_db_path()})")
     uvicorn.run("backend.api.main:app", host=host, port=port, reload=reload, log_level="info")
