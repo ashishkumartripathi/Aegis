@@ -27,7 +27,10 @@ SHELL_RS = REPO_ROOT / "desktop" / "src-tauri" / "src" / "lib.rs"
 EXPECTED = {
     "windows-latest": ("x86_64-pc-windows-msvc", "nsis,msi"),
     "ubuntu-22.04": ("x86_64-unknown-linux-gnu", "appimage,deb"),
-    "macos-latest": ("aarch64-apple-darwin", "dmg"),
+    # Pinned, not `macos-latest`: the floating label cancelled a job with zero
+    # steps in run #1 (the image never provisioned), and a release must not
+    # depend on an alias someone else rolls forward.
+    "macos-15": ("aarch64-apple-darwin", "dmg"),
     "macos-15-intel": ("x86_64-apple-darwin", "dmg"),
 }
 

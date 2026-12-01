@@ -83,7 +83,7 @@ jobs:
             bundles: appimage,deb
             artifact: codeguard-linux-x64
             label: Linux x64 (AppImage + deb)
-          - os: macos-latest
+          - os: macos-15
             triple: aarch64-apple-darwin
             bundles: dmg
             artifact: codeguard-macos-arm64
