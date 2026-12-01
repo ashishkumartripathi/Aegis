@@ -34,3 +34,6 @@ dist-ssr/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Build artifacts: the installer is produced by desktop/publish-installer.ps1
+website/public/downloads/*.exe

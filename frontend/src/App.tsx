@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot, Download, FileJson, Moon, ShieldCheck, Sun } from "lucide-react";
+import { Bot, Download, FileJson, Moon, Settings2, ShieldCheck, Sun } from "lucide-react";
 import { ApiError, api } from "./api/client";
+import AiSettingsModal from "./components/AiSettingsModal";
 import FindingDetailModal from "./components/FindingDetailModal";
 import ScanHistory from "./components/ScanHistory";
 import ViewSwitcher, { type ViewKey } from "./components/ViewSwitcher";
@@ -15,6 +16,7 @@ import type {
   AgentRunSummary,
   ScanReport,
   ScanSummary,
+  GitHubScanRequest,
   UnifiedFinding,
 } from "./types/contracts";
 
@@ -49,6 +51,24 @@ export default function App() {
   const [agentRuns, setAgentRuns] = useState<AgentRunSummary[]>([]);
   const [agentRun, setAgentRun] = useState<AgentRunState | null>(null);
   const [selected, setSelected] = useState<UnifiedFinding | null>(null);
+  const [agentsMd, setAgentsMd] = useState<string | null>(null);
+  const [githubMeta, setGithubMeta] = useState<{ repo_url: string; branch: string } | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // The tray's "Run Quick Scan" lands the user on the dashboard.
+  useEffect(() => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
+    let unlisten: (() => void) | undefined;
+    void (async () => {
+      try {
+        const { listen } = await import("@tauri-apps/api/event");
+        unlisten = await listen("codeguard:quick-scan", () => setView("dashboard"));
+      } catch {
+        /* not running inside the desktop shell */
+      }
+    })();
+    return () => unlisten?.();
+  }, []);
+
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +93,29 @@ export default function App() {
       setReport(await api.getScan(scanId));
     } catch {
       /* the report may have been deleted; the agent state is still valid */
+    }
+  };
+
+  const githubScan = async (payload: GitHubScanRequest) => {
+    setBusy(true);
+    setError(null);
+    setAgentsMd(null);
+    setGithubMeta(null);
+    try {
+      const result = await api.scanGithub(payload);
+      setReport(result.report);
+      setSelected(null);
+      setAgentsMd(result.agents_md ?? null);
+      setGithubMeta({ repo_url: result.repo_url, branch: result.branch });
+      setProgress(
+        `Audited ${result.owner}/${result.repo}@${result.branch} · ${result.report.findings.length} findings`,
+      );
+      await refreshHistory();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Repository audit failed");
+      setProgress(null);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -260,6 +303,15 @@ export default function App() {
               <button
                 type="button"
                 className="btn-ghost px-2 py-2"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="AI and mode settings"
+                title="AI provider, key and offline mode"
+              >
+                <Settings2 className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                className="btn-ghost px-2 py-2"
                 onClick={toggleTheme}
                 aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
               >
@@ -301,6 +353,13 @@ export default function App() {
               error={null}
               onLaunchAgent={launchAgent}
               onQuickScan={quickScan}
+              onGithubScan={githubScan}
+              agentsMd={agentsMd}
+              githubMeta={githubMeta}
+              onDismissAgentsMd={() => {
+                setAgentsMd(null);
+                setGithubMeta(null);
+              }}
               onSelectFinding={setSelected}
               selectedId={selected?.finding_id ?? null}
             />
@@ -402,6 +461,8 @@ export default function App() {
 
         {view === "report" && <SecurityReport run={agentRun} report={report} />}
       </main>
+
+      <AiSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {selected && (
         <FindingDetailModal

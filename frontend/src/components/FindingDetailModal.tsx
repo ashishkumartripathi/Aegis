@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BadgeAlert, BookOpen, Check, GraduationCap, Loader2, Sparkles, Wrench, X } from "lucide-react";
+import { BadgeAlert, BookOpen, Check, GraduationCap, Loader2, Sparkles, Wrench, X , KeyRound } from "lucide-react";
 import { ApiError, api } from "../api/client";
 import type { FeedbackVerdict, PatchProposal, UnifiedFinding, VerifiedFeedback } from "../types/contracts";
 import { FEEDBACK_OPTIONS, PILLAR_STYLES, SEVERITY_STYLES } from "../types/contracts";
@@ -47,6 +47,23 @@ export default function FindingDetailModal({ finding, onClose, onFindingChange }
       return { key: index, lineNumber, code, vulnerable };
     });
   }, [finding.evidence]);
+
+  const [explanation, setExplanation] = useState<string | null>(null);
+  const [explainBusy, setExplainBusy] = useState(false);
+  const [explainError, setExplainError] = useState<string | null>(null);
+
+  const explainWithProvider = async () => {
+    setExplainBusy(true);
+    setExplainError(null);
+    try {
+      const result = await api.explainFinding(finding.finding_id);
+      setExplanation(result.explanation);
+    } catch (caught) {
+      setExplainError(caught instanceof ApiError ? caught.message : "Explanation failed");
+    } finally {
+      setExplainBusy(false);
+    }
+  };
 
   const investigate = async () => {
     setBusy("ai");
@@ -263,6 +280,39 @@ export default function FindingDetailModal({ finding, onClose, onFindingChange }
                   <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted">{ai.remediation_guidance}</p>
                 )}
               </div>
+            )}
+          </section>
+
+
+          <section className="rounded-lg border border-line bg-surface p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="label flex items-center gap-1.5">
+                  <KeyRound className="h-3.5 w-3.5 text-flame" /> Explain with your AI provider
+                </h3>
+                <p className="mt-1 text-[11px] text-muted">
+                  Sends only this snippet and its rule metadata, using the key you configured in Settings.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={() => void explainWithProvider()}
+                disabled={explainBusy}
+              >
+                {explainBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4 text-flame" />}
+                Explain with AI
+              </button>
+            </div>
+            {explainError && (
+              <p className="mt-2 border-t border-dashed border-line pt-2 text-[11px] text-red-600 dark:text-red-400">
+                {explainError}
+              </p>
+            )}
+            {explanation && (
+              <p className="mt-3 whitespace-pre-wrap border-t border-dashed border-line pt-3 text-sm leading-relaxed text-body">
+                {explanation}
+              </p>
             )}
           </section>
 

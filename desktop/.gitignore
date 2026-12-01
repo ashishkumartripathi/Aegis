@@ -1,0 +1,5 @@
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+# The sidecar is a build artifact (regenerate with PyInstaller).
+src-tauri/binaries/
