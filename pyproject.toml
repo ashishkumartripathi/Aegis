@@ -29,6 +29,7 @@ dependencies = [
 dev = [
   "pytest>=8.0",
   "pytest-timeout>=2.2",
+  "pytest-cov>=5.0",
 ]
 
 [project.scripts]
@@ -42,7 +43,7 @@ include = ["backend*", "cli*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra"
+addopts = "-ra --cov=backend --cov=cli --cov-report=term-missing"
 timeout = 600
 
 [tool.ruff]
