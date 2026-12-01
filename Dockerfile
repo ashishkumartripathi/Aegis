@@ -1,7 +1,7 @@
-﻿FROM node:20-slim AS frontend-builder
+﻿FROM node:24-slim AS frontend-builder
 WORKDIR /build/frontend
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm install
 COPY frontend/ ./
 RUN npm run build
 
@@ -12,12 +12,10 @@ WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt pyproject.toml ./
-RUN pip install --no-cache-dir -r requirements.txt
-
+COPY pyproject.toml ./
 COPY . .
 COPY --from=frontend-builder /build/frontend/dist ./frontend/dist
-RUN pip install --no-cache-dir -e . --no-build-isolation --no-deps
+RUN pip install --no-cache-dir -e .
 
 EXPOSE 8000
 CMD ["uvicorn", "backend.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
