@@ -23,7 +23,7 @@ from backend.schemas.contracts import (
 )
 
 DEFAULT_DB_FILENAME = "codeguard.db"
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 # Additive migrations for databases created by an earlier schema. Each entry is
 # (table, column, declaration); `CREATE TABLE IF NOT EXISTS` cannot add columns
@@ -193,6 +193,66 @@ CREATE TABLE IF NOT EXISTS ai_settings (
     key_last4 TEXT,
     updated_at TEXT NOT NULL
 );
+
+-- Cross-device sync: pairing ------------------------------------------------
+-- Short-lived, single-use codes. `secret` is the workspace key handed out in the
+-- QR payload; it moves into the OS keychain the moment pairing completes and the
+-- row is deleted, so it never sits in SQLite for longer than the pairing window.
+CREATE TABLE IF NOT EXISTS sync_pairing_codes (
+    code TEXT PRIMARY KEY,
+    secret TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    consumed_at TEXT
+);
+
+-- Only a SHA-256 of the sync token lives here; the token itself is in the vault.
+CREATE TABLE IF NOT EXISTS sync_devices (
+    device_id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'desktop',
+    platform TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'active',
+    token_hash TEXT NOT NULL,
+    paired_at TEXT NOT NULL,
+    last_seen_at TEXT,
+    pull_cursor INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_sync_devices_status ON sync_devices (status, paired_at DESC);
+
+-- Append-only journal: the `seq` is the monotonic cursor clients pull with.
+-- `payload` is a Fernet token; nothing readable is ever stored here.
+CREATE TABLE IF NOT EXISTS sync_changes (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity TEXT NOT NULL,
+    entity_id TEXT NOT NULL,
+    op TEXT NOT NULL DEFAULT 'upsert',
+    payload TEXT NOT NULL,
+    origin_device TEXT NOT NULL,
+    entity_updated_at TEXT NOT NULL,
+    applied_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sync_changes_entity ON sync_changes (entity, entity_id);
+CREATE INDEX IF NOT EXISTS idx_sync_changes_seq ON sync_changes (seq);
+
+-- Approval Gates: a guardian `require_approval` decision that a paired device
+-- can resolve remotely. `diff` carries the unified diff the user is approving.
+CREATE TABLE IF NOT EXISTS approval_gates (
+    event_id TEXT PRIMARY KEY,
+    session_id TEXT,
+    agent TEXT NOT NULL,
+    tool_name TEXT NOT NULL,
+    target_file TEXT,
+    risk_level TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    diff TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    decided_by TEXT,
+    decided_at TEXT,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_approval_gates_status ON approval_gates (status, created_at DESC);
 """
 
 

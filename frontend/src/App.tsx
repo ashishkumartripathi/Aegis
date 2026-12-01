@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bot, Download, FileJson, Moon, Settings2, ShieldCheck, Sun } from "lucide-react";
+import { Bot, Download, FileJson, Moon, Settings2, ShieldCheck, Smartphone, Sun } from "lucide-react";
 import { ApiError, api } from "./api/client";
 import AiSettingsModal from "./components/AiSettingsModal";
+import DevicesPanel from "./components/DevicesPanel";
 import FindingDetailModal from "./components/FindingDetailModal";
+import MobileGuardian from "./views/MobileGuardian";
+import { useIsMobile } from "./lib/useIsMobile";
 import ScanHistory from "./components/ScanHistory";
 import ViewSwitcher, { type ViewKey } from "./components/ViewSwitcher";
 import AgentActivityCenter from "./views/AgentActivityCenter";
@@ -54,6 +57,8 @@ export default function App() {
   const [agentsMd, setAgentsMd] = useState<string | null>(null);
   const [githubMeta, setGithubMeta] = useState<{ repo_url: string; branch: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useState(false);
+  const isMobile = useIsMobile();
   // The tray's "Run Quick Scan" lands the user on the dashboard.
   useEffect(() => {
     if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) return;
@@ -263,6 +268,17 @@ export default function App() {
 
   const pendingApprovals = agentRun?.proposed_patches.filter((p) => p.status === "proposed").length ?? 0;
 
+  // A phone (or ?remote=1 on a desktop) gets the touch-first companion shell:
+  // the four-pane console needs a keyboard and a wide viewport to be usable.
+  if (isMobile) {
+    return (
+      <>
+        <MobileGuardian onOpenDevices={() => setDevicesOpen(true)} />
+        {devicesOpen && <DevicesPanel onClose={() => setDevicesOpen(false)} />}
+      </>
+    );
+  }
+
   return (
     <div className="app-canvas text-body">
       <div className="h-[3px] w-full bg-top-accent" />
@@ -300,6 +316,15 @@ export default function App() {
                   </a>
                 </>
               )}
+              <button
+                type="button"
+                className="btn-ghost px-2 py-2"
+                onClick={() => setDevicesOpen(true)}
+                aria-label="Devices and sync"
+                title="Pair a phone, revoke a device, sync now"
+              >
+                <Smartphone className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 className="btn-ghost px-2 py-2"
@@ -463,6 +488,8 @@ export default function App() {
       </main>
 
       <AiSettingsModal open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+
+      {devicesOpen && <DevicesPanel onClose={() => setDevicesOpen(false)} />}
 
       {selected && (
         <FindingDetailModal

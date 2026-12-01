@@ -363,6 +363,120 @@ class GuardianHookResponse(BaseModel):
     findings_summary: list[str] = Field(default_factory=list)
 
 
+# -- Cross-device sync -------------------------------------------------------
+
+
+class SyncDevice(BaseModel):
+    """A paired phone / laptop / browser that may read the journal."""
+
+    device_id: str
+    name: str
+    kind: Literal["desktop", "mobile", "web"] = "desktop"
+    platform: str = ""
+    status: Literal["active", "revoked"] = "active"
+    paired_at: datetime
+    last_seen_at: datetime | None = None
+    pull_cursor: int = 0
+
+
+class PairingInitResponse(BaseModel):
+    """Everything the workstation shows as a QR code or a six-digit code."""
+
+    code: str
+    qr_payload: str
+    expires_at: datetime
+    workspace_fingerprint: str
+    server_url: str
+
+
+class PairingCompleteRequest(BaseModel):
+    code: str
+    device_name: str = "Mobile device"
+    device_kind: Literal["desktop", "mobile", "web"] = "mobile"
+    platform: str = ""
+
+
+class PairingCompleteResponse(BaseModel):
+    device: SyncDevice
+    #: Bearer token for this device. Sent once; only its hash is stored.
+    sync_token: str
+    #: Workspace key, so a device that typed the code can decrypt the journal.
+    workspace_secret: str
+    cursor: int
+
+
+class SyncChange(BaseModel):
+    """One journal row. ``payload`` is a Fernet token, never plaintext."""
+
+    seq: int
+    entity: str
+    entity_id: str
+    op: Literal["upsert", "delete"] = "upsert"
+    payload: str
+    origin_device: str
+    entity_updated_at: datetime
+
+
+class SyncPushChange(BaseModel):
+    entity: str
+    entity_id: str
+    op: Literal["upsert", "delete"] = "upsert"
+    payload: str
+    entity_updated_at: datetime
+    origin_device: str | None = None
+
+
+class SyncPushRequest(BaseModel):
+    changes: list[SyncPushChange] = Field(default_factory=list)
+
+
+class SyncPushResponse(BaseModel):
+    applied: int = 0
+    rejected: int = 0
+    conflicts: list[str] = Field(default_factory=list)
+    cursor: int = 0
+    offline: bool = False
+
+
+class SyncPullResponse(BaseModel):
+    changes: list[SyncChange] = Field(default_factory=list)
+    cursor: int = 0
+    offline: bool = False
+
+
+class ApprovalGate(BaseModel):
+    """A guardian ``require_approval`` decision waiting for a human."""
+
+    event_id: str
+    session_id: str | None = None
+    agent: str
+    tool_name: str
+    target_file: str | None = None
+    risk_level: str
+    reason: str
+    diff: str = ""
+    status: Literal["pending", "approved", "blocked"] = "pending"
+    decided_by: str | None = None
+    decided_at: datetime | None = None
+    note: str = ""
+    created_at: datetime
+
+
+class ApprovalDecisionRequest(BaseModel):
+    decision: Literal["approve", "block"]
+    note: str = ""
+
+
+class SyncStatus(BaseModel):
+    paired_devices: int = 0
+    pending_approvals: int = 0
+    cursor: int = 0
+    queued_changes: int = 0
+    offline_only: bool = True
+    workspace_fingerprint: str = ""
+    last_sync_at: datetime | None = None
+
+
 __all__ = [
     "AIInvestigation",
     "AgentApprovalRequest",
@@ -370,6 +484,8 @@ __all__ = [
     "AgentRejectRequest",
     "AgentRunState",
     "AgentStepTrace",
+    "ApprovalDecisionRequest",
+    "ApprovalGate",
     "ApprovalRequest",
     "CalibrationResult",
     "ClaimVerification",
@@ -389,6 +505,9 @@ __all__ = [
     "GuardianRisk",
     "InvestigateRequest",
     "InvestigationTask",
+    "PairingCompleteRequest",
+    "PairingCompleteResponse",
+    "PairingInitResponse",
     "PatchApprovalResult",
     "PatchProposal",
     "Pillar",
@@ -398,6 +517,13 @@ __all__ = [
     "ScanSummary",
     "ScannerSource",
     "Severity",
+    "SyncChange",
+    "SyncDevice",
+    "SyncPullResponse",
+    "SyncPushChange",
+    "SyncPushRequest",
+    "SyncPushResponse",
+    "SyncStatus",
     "UnifiedFinding",
     "VerificationReport",
     "VerifiedFeedback",

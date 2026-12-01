@@ -4,6 +4,7 @@ import type {
   AgentGoalRequest,
   AgentRunState,
   AgentRunSummary,
+  ApprovalGate,
   CheckpointInfo,
   CheckpointRestoreResult,
   ExplainResponse,
@@ -12,11 +13,20 @@ import type {
   GitHubScanRequest,
   GitHubScanResponse,
   GuardianEvent,
+  PairingComplete,
+  PairingInit,
   PatchApprovalResult,
   PatchProposal,
   ScanReport,
   ScanRequest,
   ScanSummary,
+  SyncDevice,
+  SyncDeviceKind,
+  SyncNowResult,
+  SyncPullResponse,
+  SyncPushChange,
+  SyncPushResponse,
+  SyncStatus,
   UnifiedFinding,
   VerifiedFeedback,
 } from "../types/contracts";
@@ -158,4 +168,43 @@ export const api = {
 
   explainFinding: (findingId: string) =>
     request<ExplainResponse>(`/findings/${encodeURIComponent(findingId)}/explain`, { method: "POST" }),
+
+  // -- Cross-device sync -----------------------------------------------------
+  syncStatus: () => request<SyncStatus>("/sync/status"),
+
+  listDevices: () => request<SyncDevice[]>("/sync/devices"),
+
+  revokeDevice: (deviceId: string) =>
+    request<{ revoked: string }>(`/sync/devices/${encodeURIComponent(deviceId)}`, {
+      method: "DELETE",
+    }),
+
+  startPairing: () => request<PairingInit>("/sync/pair/init", { method: "POST" }),
+
+  completePairing: (code: string, deviceName: string, deviceKind: SyncDeviceKind = "mobile") =>
+    request<PairingComplete>("/sync/pair/complete", {
+      method: "POST",
+      body: JSON.stringify({ code, device_name: deviceName, device_kind: deviceKind }),
+    }),
+
+  syncNow: () => request<SyncNowResult>("/sync/now", { method: "POST" }),
+
+  pullChanges: (since: number, limit = 200) =>
+    request<SyncPullResponse>(`/sync/pull?since=${since}&limit=${limit}`),
+
+  pushChanges: (changes: SyncPushChange[]) =>
+    request<SyncPushResponse>("/sync/push", {
+      method: "POST",
+      body: JSON.stringify({ changes }),
+    }),
+
+  listApprovals: (status: string | null = "pending") =>
+    request<ApprovalGate[]>(status ? `/sync/approvals?status=${status}` : "/sync/approvals"),
+
+  decideApproval: (eventId: string, decision: "approve" | "block", note = "") =>
+    request<ApprovalGate>(`/sync/approvals/${encodeURIComponent(eventId)}/decide`, {
+      method: "POST",
+      body: JSON.stringify({ decision, note }),
+    }),
 };
+

@@ -351,8 +351,36 @@ def record_guardian_event(
     The decision is returned even when nothing is stored, because a hook must
     never fail open into "no answer" for the calling agent.
     """
-    engine = GuardianEngine(root=_guardian_root(payload), db=db)
-    return engine.handle(payload)
+    root = _guardian_root(payload)
+    engine = GuardianEngine(root=root, db=db)
+    response = engine.handle(payload)
+
+    # A `require_approval` decision is a gate, not just a log line: it has to be
+    # visible (and decidable) from a paired phone, so it becomes a synced entity.
+    event = response.event
+    if event is not None and str(event.decision) == "require_approval":
+        from backend.sync import engine as sync_engine
+
+        content = None
+        for key in ("content", "new_content", "text", "file_text"):
+            candidate = (payload.tool_input or {}).get(key)
+            if isinstance(candidate, str):
+                content = candidate
+                break
+        sync_engine.register_approval_gate(
+            db,
+            event_id=event.event_id,
+            agent=str(event.agent),
+            tool_name=event.tool_name,
+            risk_level=str(event.risk_level),
+            reason=event.reason,
+            session_id=event.session_id,
+            target_file=event.target_file,
+            diff=sync_engine.build_diff_preview(root, event.target_file, content),
+            created_at=event.created_at,
+        )
+
+    return response
 
 
 @router.get("/guardian/events", response_model=list[GuardianEvent])

@@ -508,3 +508,100 @@ export const AI_PROVIDERS: { id: string; label: string; hint: string; needsKey: 
   { id: "openrouter", label: "OpenRouter", hint: "openrouter.ai", needsKey: true, model: "openai/gpt-4o-mini" },
   { id: "ollama", label: "Ollama (local)", hint: "localhost:11434", needsKey: false, model: "llama3.2" },
 ];
+
+/* ------------------------------------------------------------------ sync */
+
+export type SyncDeviceKind = "desktop" | "mobile" | "web";
+
+export interface SyncDevice {
+  device_id: string;
+  name: string;
+  kind: SyncDeviceKind;
+  platform: string;
+  status: "active" | "revoked";
+  paired_at: string;
+  last_seen_at: string | null;
+  pull_cursor: number;
+}
+
+export interface PairingInit {
+  code: string;
+  qr_payload: string;
+  expires_at: string;
+  workspace_fingerprint: string;
+  server_url: string;
+}
+
+export interface PairingComplete {
+  device: SyncDevice;
+  sync_token: string;
+  workspace_secret: string;
+  cursor: number;
+}
+
+export interface SyncStatus {
+  paired_devices: number;
+  pending_approvals: number;
+  cursor: number;
+  queued_changes: number;
+  offline_only: boolean;
+  workspace_fingerprint: string;
+  last_sync_at: string | null;
+}
+
+export interface ApprovalGate {
+  event_id: string;
+  session_id: string | null;
+  agent: string;
+  tool_name: string;
+  target_file: string | null;
+  risk_level: string;
+  reason: string;
+  diff: string;
+  status: "pending" | "approved" | "blocked";
+  decided_by: string | null;
+  decided_at: string | null;
+  note: string;
+  created_at: string;
+}
+
+export interface SyncNowResult {
+  offline: boolean;
+  queued: number;
+  sent: number;
+  cursor: number;
+  synced_at?: string;
+}
+
+export interface SyncChange {
+  seq: number;
+  entity: string;
+  entity_id: string;
+  op: "upsert" | "delete";
+  payload: string;
+  origin_device: string;
+  entity_updated_at: string;
+}
+
+export interface SyncPullResponse {
+  changes: SyncChange[];
+  cursor: number;
+  offline: boolean;
+}
+
+export interface SyncPushChange {
+  entity: string;
+  entity_id: string;
+  op?: "upsert" | "delete";
+  payload: string;
+  entity_updated_at: string;
+  origin_device?: string | null;
+}
+
+export interface SyncPushResponse {
+  applied: number;
+  rejected: number;
+  conflicts: string[];
+  cursor: number;
+  offline: boolean;
+}
