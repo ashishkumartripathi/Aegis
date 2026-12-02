@@ -147,22 +147,32 @@ jobs:
           npm ci
           npm run build
 
+      # `shell: bash` is explicit on purpose: windows-latest defaults to
+      # PowerShell, which has neither `tee` nor `set -o pipefail`, so this step
+      # died in one second on Windows while macOS/Linux ran the real build.
       - name: Freeze the engine sidecar
+        shell: bash
         run: |
           set -o pipefail
           python desktop/build_sidecar.py --target "${{ matrix.triple }}" 2>&1 | tee /tmp/sidecar.log
 
-      # Run #3 failed here on macos-15-intel only (96s, every other platform
-      # green) and job logs require a signed-in session, so the only public
-      # evidence was "exit code 1". Annotations are public: publish the tail.
+      # Job logs need a signed-in session, so the only public evidence used to be
+      # "exit code 1". Annotations are public. GitHub keeps only the first ten
+      # per step, so publish the exception line first and only then the tail -
+      # the earlier 30-line tail pushed the actual error past the cap.
       - name: Annotate a sidecar build failure
         if: failure()
+        shell: bash
         run: |
           if [ -f /tmp/sidecar.log ]; then
-            tail -30 /tmp/sidecar.log | while IFS= read -r line; do
+            grep -nE "^(ModuleNotFoundError|ImportError|[A-Za-z_.]*Error|[A-Za-z_.]*Exception):" /tmp/sidecar.log \
+              | tail -3 | while IFS= read -r line; do
+                echo "::error title=sidecar-exception::$line"
+              done
+            tail -8 /tmp/sidecar.log | while IFS= read -r line; do
               echo "::error title=sidecar::$line"
             done
-            { echo "### Sidecar build tail"; tail -30 /tmp/sidecar.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+            { echo "### Sidecar build tail"; tail -40 /tmp/sidecar.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Install desktop dependencies

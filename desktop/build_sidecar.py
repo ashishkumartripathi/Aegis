@@ -36,7 +36,12 @@ WORK_DIR = REPO_ROOT / "build" / "pyinstaller"
 # analysis cannot see them: uvicorn resolves its loop/protocol classes by import
 # string, mcp and keyring and cryptography load backends by name, and alembic
 # imports migration scripts from a path.
-COLLECT_SUBMODULES = ("uvicorn", "mcp", "keyring", "cryptography", "alembic")
+# First-party packages are collected explicitly. The frozen engine failed its
+# health smoke test on macos-15-intel while executing `from cli.main import app`:
+# PyInstaller's static analysis had bundled the entry module but not everything
+# that module reaches at import time, so a submodule was absent from the archive.
+# Collecting the whole tree costs a few MB and removes that entire failure class.
+COLLECT_SUBMODULES = ("uvicorn", "mcp", "keyring", "cryptography", "alembic", "cli", "backend")
 
 # `backend.api.main` is only referenced as the string "backend.api.main:app" that
 # uvicorn imports, and the scanner adapters are probed with find_spec().
