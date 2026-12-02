@@ -173,6 +173,9 @@ jobs:
               echo "::error title=sidecar::$line"
             done
             { echo "### Sidecar build tail"; tail -40 /tmp/sidecar.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+            # Which OpenSSL the freeze resolved (and which slot it rewrote) is the
+            # whole story when `cryptography` cannot bind its symbols.
+            { echo "### OpenSSL resolution"; grep -nE "openssl|libssl|libcrypto" /tmp/sidecar.log | tail -20; } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Install desktop dependencies
