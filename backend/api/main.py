@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.api.routes import router
+from backend.api.sync_routes import router as sync_router
 from backend.ingestion.discovery import PathValidationError
 from backend.remediation.manager import ApprovalError
 from backend.storage.database import Database, default_db_path
@@ -78,6 +79,7 @@ async def unhandled_error_handler(_request: Request, exc: Exception) -> JSONResp
 
 
 app.include_router(router)
+app.include_router(sync_router)
 
 
 @app.get("/")

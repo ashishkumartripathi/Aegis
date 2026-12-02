@@ -260,6 +260,15 @@ body {
     background-color: #fb923c;
   }
 
+  /* Destructive action (Block / deny): white on #B91C1C measures 6.6:1, AA. */
+  .btn-danger {
+    @apply btn font-bold text-white;
+    background-color: #b91c1c;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background-color: #dc2626;
+  }
+
   .input {
     @apply w-full rounded-lg border px-3 py-2 font-mono text-sm transition
            focus:outline-none focus:ring-2;

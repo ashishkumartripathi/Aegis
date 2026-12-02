@@ -539,5 +539,61 @@ def mcp(
         raise typer.Exit(code=2) from exc
 
 
+# ---------------------------------------------------------------------------
+# Cross-device sync
+# ---------------------------------------------------------------------------
+sync_app = typer.Typer(help="Pair devices and replicate approvals off-workstation.", no_args_is_help=True)
+app.add_typer(sync_app, name="sync")
+
+
+@sync_app.command("status")
+def sync_status_cmd() -> None:
+    """Show paired devices, pending gates and how far behind each device is."""
+    from backend.sync.engine import sync_status
+
+    status = sync_status(_get_db())
+    console.print_json(status.model_dump_json(indent=2))
+
+
+@sync_app.command("pair")
+def sync_pair() -> None:
+    """Mint a pairing code for a phone or a second workstation."""
+    from backend.sync import auth
+
+    db = _get_db()
+    pairing = auth.create_pairing(db)
+    console.print(
+        Panel(
+            Text.from_markup(
+                f"[bold]{pairing.code[:3]} {pairing.code[3:]}[/bold]\n\n"
+                f"scan or open:\n[dim]{pairing.qr_payload}[/dim]\n\n"
+                f"expires [bold]{pairing.expires_at:%H:%M:%S}[/bold] · "
+                f"workspace [cyan]{pairing.workspace_fingerprint}[/cyan]"
+            ),
+            title="Pair a device",
+            border_style="cyan",
+        )
+    )
+    console.print(
+        "[dim]The code is single use. The workspace key in the payload is what lets the "
+        "new device decrypt the journal, so treat a screenshot like a password.[/dim]"
+    )
+
+
+@sync_app.command("now")
+def sync_now_cmd() -> None:
+    """Push and pull now. Offline mode queues silently instead of failing."""
+    from backend.sync.engine import sync_now
+
+    result = sync_now(_get_db())
+    if result["offline"]:
+        console.print(
+            f"[yellow]Offline[/yellow] - {result['queued']} change(s) queued locally. "
+            "Set CODEGUARD_OFFLINE_ONLY=false to flush."
+        )
+        return
+    console.print(f"[green]Synced[/green] {result['sent']} change(s) · cursor {result['cursor']}")
+
+
 if __name__ == "__main__":  # pragma: no cover
     sys.exit(app())
