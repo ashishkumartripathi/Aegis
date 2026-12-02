@@ -11,7 +11,7 @@
 ![License](https://img.shields.io/badge/License-MIT-3b7dd8?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)
 
-**[Live 3D Website](https://aegis.pages.dev)** • **[Download Desktop App (v1.0.0)](https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.0)** • **[Quickstart](#-30-second-quickstart)** • **[Architecture](#-architecture)**
+**[Live 3D Website](https://aegis.ashishforaiml.workers.dev)** • **[Download Desktop App (v1.0.0)](https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.0)** • **[Quickstart](#-30-second-quickstart)** • **[Architecture](#-architecture)**
 
 <img src="docs/assets/aegis-preview.png" alt="Aegis Guardian Console — dashboard after scanning a repository" width="1280" />
 
@@ -105,7 +105,7 @@ curl -LO https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/S
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
-The same digests are printed on the [website download page](https://aegis.pages.dev/#download).
+The same digests are printed on the [website download page](https://aegis.ashishforaiml.workers.dev/#download).
 
 </details>
 
@@ -178,6 +178,6 @@ Released under the [MIT License](LICENSE).
 
 <div align="center">
 
-**[Website](https://aegis.pages.dev)** · **[Releases](https://github.com/ashishkumartripathi/Aegis/releases)** · **[Report an issue](https://github.com/ashishkumartripathi/Aegis/issues)**
+**[Website](https://aegis.ashishforaiml.workers.dev)** · **[Releases](https://github.com/ashishkumartripathi/Aegis/releases)** · **[Report an issue](https://github.com/ashishkumartripathi/Aegis/issues)**
 
 </div>
