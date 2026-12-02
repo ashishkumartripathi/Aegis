@@ -46,7 +46,7 @@ export default function TelemetryNav() {
           </span>
           <span className="flex flex-col leading-none">
             <span className="text-[15px] font-semibold tracking-[-0.02em] text-chalk">
-              Aegis <span className="text-lime">AI</span>
+              Aegis
             </span>
             <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-ash/80">
               verification layer

@@ -125,29 +125,20 @@ function DemoReel({ playing }: { playing: boolean }) {
 
 /* ------------------------------------------------------------------ section */
 
+/**
+ * No reel ships in this repository, so the section renders the generated
+ * timeline instead. This used to HEAD /media/demo.mp4 on every visit, which
+ * logged a 404 in the console for a file that was never going to exist. Set to
+ * true once an asset is added to `website/public/media/`.
+ */
+const HAS_DEMO_REEL = false;
+
 export default function VideoAndSim() {
   const reduced = useMemo(prefersReducedMotion, []);
-  const [hasVideo, setHasVideo] = useState(false);
   const [playing, setPlaying] = useState(!reduced);
   const [mode, setMode] = useState<"without" | "with">("with");
   const [revealed, setRevealed] = useState(reduced ? 99 : 0);
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  // Probe for an optional reel; a missing file must never render a broken player.
-  useEffect(() => {
-    let alive = true;
-    fetch("/media/demo.mp4", { method: "HEAD" })
-      .then((response) => {
-        const type = response.headers.get("content-type") ?? "";
-        if (alive) setHasVideo(response.ok && type.includes("video"));
-      })
-      .catch(() => {
-        if (alive) setHasVideo(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
 
   const lines = mode === "with" ? scenarioWith : scenarioWithout;
 
@@ -201,7 +192,7 @@ export default function VideoAndSim() {
           ))}
 
           <div className="relative h-[clamp(300px,42vw,560px)] w-full overflow-hidden bg-obsidian">
-            {hasVideo ? (
+            {HAS_DEMO_REEL ? (
               <video
                 ref={videoRef}
                 className="h-full w-full object-cover"
@@ -241,7 +232,7 @@ export default function VideoAndSim() {
               </button>
             </div>
             <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-ash/80">
-              {hasVideo ? "media/demo.mp4" : "generated reel · no asset required"}
+              {HAS_DEMO_REEL ? "media/demo.mp4" : "generated reel · no asset required"}
             </span>
           </div>
         </div>

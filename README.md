@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="docs/assets/aegis-banner.svg" alt="Aegis — Let AI build. Let Aegis verify." width="1200" />
+<h1 align="center">
+  <img src="docs/assets/aegis-banner.svg" alt="Aegis — Let AI build. Let Aegis verify." width="1200" />
+</h1>
 
 **Local-first security, hallucination prevention, and sandboxed patch governance for autonomous coding agents.**
 

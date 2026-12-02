@@ -102,6 +102,8 @@ export interface Installer {
   size: string;
   filename: string;
   cta: string;
+  /** "shipped" is a real release asset; "preview" is source-only in the repo. */
+  status: "shipped" | "preview";
   /** Absolute download URL (GitHub Release asset). Falls back to /downloads/<filename>. */
   url?: string;
   features: string[];
@@ -136,12 +138,13 @@ export const installers: Installer[] = [
   {
     id: "windows",
     os: "Windows",
-    arch: "10 / 11 · x64 & ARM64",
+    arch: "10 / 11 · x64",
     formats: [".exe", ".msi"],
-    size: "41 MB",
+    size: "41.4 / 42.1 MB",
     filename: "Aegis-1.0.1-win-x64.exe",
     url: `${RELEASE_BASE}/Aegis-1.0.1-win-x64.exe`,
     cta: "Download for Windows",
+    status: "shipped",
     features: ["System Tray Guardian", "Offline folder audits", "Native keychain vault"],
   },
   {
@@ -149,10 +152,11 @@ export const installers: Installer[] = [
     os: "macOS",
     arch: "Apple Silicon · Intel build attached",
     formats: [".dmg"],
-    size: "52 MB",
+    size: "36.5 / 34.9 MB",
     filename: "Aegis-1.0.1-aarch64.dmg",
     url: `${RELEASE_BASE}/Aegis-1.0.1-aarch64.dmg`,
     cta: "Download for macOS",
+    status: "shipped",
     features: ["Native arm64 + x64 dmg", "Keychain integration", "Menu bar guardian"],
   },
   {
@@ -160,30 +164,38 @@ export const installers: Installer[] = [
     os: "Linux",
     arch: "Ubuntu · Debian · Fedora · Arch",
     formats: [".AppImage", ".deb"],
-    size: "47 MB",
+    size: "133.5 / 55.0 MB",
     filename: "Aegis-1.0.1-x86_64.AppImage",
     url: `${RELEASE_BASE}/Aegis-1.0.1-x86_64.AppImage`,
     cta: "Download for Linux",
+    status: "shipped",
     features: ["AppImage + .deb", "systemd socket", "Headless MCP server"],
   },
   {
+    // Not published to any store yet: the Tauri mobile target builds from source
+    // only, so the card links there instead of pretending an App Store listing
+    // exists. A store button here would be a dead link the moment someone taps it.
     id: "ios",
     os: "iOS",
     arch: "iPhone & iPad · 17+",
-    formats: ["App Store"],
-    size: "24 MB",
-    filename: "Aegis iOS",
-    cta: "Open App Store",
+    formats: ["Swift source"],
+    size: "Coming soon",
+    filename: "Mobile companion — iOS",
+    url: "https://github.com/ashishkumartripathi/Aegis/tree/main/desktop/src-tauri",
+    cta: "Mobile companion (source)",
+    status: "preview",
     features: ["Remote approval gate", "Live diff review", "Cross-device sync"],
   },
   {
     id: "android",
     os: "Android",
-    arch: "Google Play · 12+",
-    formats: ["Google Play", ".apk"],
-    size: "26 MB",
-    filename: "Aegis-1.0.1-android.apk",
-    cta: "Open Google Play",
+    arch: "Android 12+",
+    formats: ["Kotlin source"],
+    size: "Coming soon",
+    filename: "Mobile companion — Android",
+    url: "https://github.com/ashishkumartripathi/Aegis/tree/main/desktop/src-tauri",
+    cta: "Mobile companion (source)",
+    status: "preview",
     features: ["Approval gate on the go", "Push alerts for blocks", "Sync with desktop"],
   },
 ];

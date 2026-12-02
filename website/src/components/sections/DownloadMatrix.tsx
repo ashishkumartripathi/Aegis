@@ -11,11 +11,6 @@ const OS_ICON: Record<OsId, typeof Monitor> = {
   android: Tablet,
 };
 
-const STORE_URL: Partial<Record<OsId, string>> = {
-  ios: "https://www.apple.com/app-store/",
-  android: "https://play.google.com/store",
-};
-
 export default function DownloadMatrix() {
   const [checksumFor, setChecksumFor] = useState<OsId | null>(null);
 
@@ -28,8 +23,12 @@ export default function DownloadMatrix() {
               06 · Download
             </p>
             <h2 className="mt-4 max-w-[680px] text-[clamp(1.75rem,3vw,2.5rem)]">
-              Native on the five platforms you actually ship from.
+              Six native installers across Windows, macOS and Linux.
             </h2>
+            <p className="mt-3 max-w-[560px] text-[13.5px] leading-relaxed text-ash">
+              Every desktop build is a signed release asset with a published SHA-256. The iOS and
+              Android companions are in preview — build them from source.
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="rounded-full border border-lime/30 bg-lime/[0.07] px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-[0.12em] text-lime">
@@ -44,8 +43,8 @@ export default function DownloadMatrix() {
         <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {installers.map((item) => {
             const Icon = OS_ICON[item.id];
-            const store = STORE_URL[item.id];
-            const href = store ?? installerHref(item);
+            const isPreview = item.status === "preview";
+            const href = installerHref(item);
             const open = checksumFor === item.id;
             // `checksums` is the manifest the release published; an item-level
             // `sha256` wins if one is ever set for a single build.
@@ -60,8 +59,12 @@ export default function DownloadMatrix() {
                   <span className="grid h-9 w-9 place-items-center rounded-lg border border-hair bg-carbon-2 text-lime">
                     <Icon className="h-4 w-4" strokeWidth={1.9} />
                   </span>
-                  <span className="font-mono text-[9px] uppercase tracking-[0.1em] text-ash">
-                    {item.size}
+                  <span
+                    className={`font-mono text-[9px] uppercase tracking-[0.1em] ${
+                      isPreview ? "text-lime/80" : "text-ash"
+                    }`}
+                  >
+                    {isPreview ? "Coming soon" : item.size}
                   </span>
                 </div>
 
@@ -90,9 +93,9 @@ export default function DownloadMatrix() {
 
                 <a
                   href={href}
-                  download={store ? undefined : ""}
-                  target={store ? "_blank" : undefined}
-                  rel={store ? "noreferrer" : undefined}
+                  download={isPreview ? undefined : ""}
+                  target={isPreview ? "_blank" : undefined}
+                  rel={isPreview ? "noreferrer" : undefined}
                   data-cursor="get"
                   className="mt-4 flex items-center justify-between rounded-lg bg-lime px-3 py-2.5 text-[12px] font-semibold text-[color:var(--accent-contrast)] transition-transform duration-200 hover:-translate-y-0.5"
                 >
@@ -100,7 +103,7 @@ export default function DownloadMatrix() {
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
 
-                {!store && (
+                {!isPreview && (
                   <>
                     <button
                       onClick={() => setChecksumFor(open ? null : item.id)}

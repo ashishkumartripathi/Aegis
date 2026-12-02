@@ -37,6 +37,17 @@ jobs:
           npm install
           npm run build
 
+      # The rendered-copy test in tests/unit/test_product_consistency.py builds
+      # website/ and inspects it in Chromium. Without these two steps the test
+      # skips, which would quietly turn the drift guard into a no-op.
+      - name: Install website dependencies
+        working-directory: website
+        run: npm ci
+
+      - name: Install Chromium for the rendered-copy check
+        working-directory: website
+        run: npx playwright install --with-deps chromium
+
       - name: Run automated test suite
         run: |
           set -o pipefail

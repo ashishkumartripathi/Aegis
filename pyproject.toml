@@ -50,6 +50,9 @@ include = ["backend*", "cli*"]
 testpaths = ["tests"]
 addopts = "-ra"
 timeout = 600
+markers = [
+    "slow: builds the site and drives a headless browser",
+]
 
 [tool.ruff]
 line-length = 110

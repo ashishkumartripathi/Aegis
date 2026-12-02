@@ -293,7 +293,7 @@ export default function App() {
               </div>
               <div>
                 <h1 className="font-display text-xl font-bold tracking-[-0.02em] text-heading">
-                  Aegis<span className="text-flame"> AI</span>
+                  Aegis
                 </h1>
                 <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
                   Autonomous AI security engineer
