@@ -3,6 +3,7 @@ import {
   Activity,
   Check,
   ChevronDown,
+  Link2,
   Loader2,
   ShieldAlert,
   ShieldCheck,
@@ -11,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { ApiError, api } from "../api/client";
+import { usePairingLink } from "../lib/usePairingLink";
 import type { ApprovalGate, GuardianEvent, SyncStatus } from "../types/contracts";
 
 interface Props {
@@ -67,6 +69,37 @@ export default function MobileGuardian({ onOpenDevices }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [resolved, setResolved] = useState<Record<string, "approved" | "blocked">>({});
+
+  // A `codeguard://pair?...` link (scanned QR, or ?code= on a redirect) pre-fills
+  // the form below; the user still taps Connect so a stray link cannot pair silently.
+  const link = usePairingLink();
+  const [code, setCode] = useState("");
+  const [server, setServer] = useState("");
+  const [deviceName, setDeviceName] = useState("");
+  const [linking, setLinking] = useState(false);
+  const [linkMessage, setLinkMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!link) return;
+    setCode(link.code);
+    if (link.host) setServer(link.host);
+  }, [link]);
+
+  const connect = async () => {
+    setLinking(true);
+    setError(null);
+    setLinkMessage(null);
+    try {
+      const result = await api.completePairing(code, deviceName.trim() || "Mobile device", "mobile");
+      setLinkMessage(`Linked as ${result.device.name}`);
+      setCode("");
+      await refresh();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Pairing failed");
+    } finally {
+      setLinking(false);
+    }
+  };
 
   const refresh = useCallback(async () => {
     try {
@@ -153,6 +186,68 @@ export default function MobileGuardian({ onOpenDevices }: Props) {
           >
             {error}
           </p>
+        )}
+
+        {(!status || status.paired_devices === 0 || link) && (
+          <section className="mb-4 rounded-xl border border-line bg-surface p-3">
+            <h2 className="label mb-1.5 flex items-center gap-1.5">
+              <Link2 className="h-3.5 w-3.5 text-flame" /> Link this device
+            </h2>
+            <p className="mb-2 text-[11px] leading-relaxed text-muted">
+              Scan the QR on the workstation, or type the six digits from its Devices panel.
+            </p>
+
+            {link && (
+              <p className="mb-2 break-all rounded border border-info-border bg-info-tint px-2 py-1 font-mono text-[10.5px] text-info-fg">
+                scanned {link.raw.length > 52 ? `${link.raw.slice(0, 52)}…` : link.raw}
+              </p>
+            )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                className="input text-center font-mono text-lg tracking-[0.18em]"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="000000"
+                value={code}
+                onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+                aria-label="Six digit pairing code"
+              />
+              <input
+                className="input font-mono text-[12px]"
+                placeholder="host (auto-filled)"
+                value={server}
+                onChange={(event) => setServer(event.target.value)}
+                spellCheck={false}
+                aria-label="Workstation host"
+              />
+            </div>
+
+            <input
+              className="input mt-2 text-[12px]"
+              placeholder="name this device, e.g. Pixel 9"
+              value={deviceName}
+              maxLength={48}
+              onChange={(event) => setDeviceName(event.target.value)}
+            />
+
+            <button
+              type="button"
+              className="btn-primary mt-2 w-full justify-center py-2.5 text-[13px]"
+              disabled={code.length !== 6 || linking}
+              onClick={() => void connect()}
+            >
+              {linking ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />}
+              Connect
+            </button>
+
+            {linkMessage && (
+              <p className="mt-2 rounded border border-emerald-300 bg-emerald-50 px-2 py-1 text-[11px] text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-300">
+                {linkMessage}
+              </p>
+            )}
+          </section>
         )}
 
         <section>

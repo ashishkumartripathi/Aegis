@@ -155,3 +155,45 @@ signing certificate, then rebuild. Checksums are published next to the artifact:
 ```powershell
 Get-FileHash "CodeGuard AI_1.0.0_x64-setup.exe" -Algorithm SHA256
 ```
+
+## Mobile builds (iOS & Android)
+
+The mobile target is a **companion**, not a scanner: there is no Python sidecar and no
+tray icon (both are compiled out by `#[cfg]`). It pairs with a workstation over
+`codeguard://` and talks to that workstation's `/api/sync` endpoints, so the phone
+approves gates while the workstation keeps doing the scanning.
+
+### Prerequisites
+
+| Toolchain | Needed for |
+| --- | --- |
+| Node 20+ with `desktop/package.json` installed (`npm ci`) | both |
+| Rust with the mobile targets (`rustup target add aarch64-apple-ios aarch64-linux-android`) | both |
+| Xcode 15+ (command line tools + CocoaPods) | iOS |
+| Android Studio (SDK 34, NDK 26), JDK 17, `ANDROID_HOME` + `NDK_HOME` set | Android |
+
+### Commands
+
+```bash
+cd desktop
+npm ci                      # once
+
+## iOS
+npm run tauri ios init      # generates src-tauri/gen/apple (Xcode project)
+npm run tauri ios dev       # simulator or device, hot reload
+npm run tauri ios build     # release .ipa payload
+
+## Android
+npm run tauri android init  # generates src-tauri/gen/android (Gradle project)
+npm run tauri android dev
+npm run tauri android build # release .apk / .aab
+```
+
+Both `init` commands read `src-tauri/tauri.mobile.conf.json`, which overlays the
+identifier `ai.codeguard.mobile`, empties `bundle.externalBin` (no sidecar on mobile)
+and registers the `codeguard://` scheme for `tauri-plugin-deep-link`. The generated
+`gen/apple` and `gen/android` trees are machine-specific; generate them locally rather
+than committing them.
+
+`cargo check` in `desktop/src-tauri` verifies the desktop cfg only — a mobile typecheck
+needs the SDKs above, because the mobile module is excluded from a host build.

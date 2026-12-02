@@ -12,6 +12,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import { ApiError, api } from "../api/client";
 import type { PairingInit, SyncDevice, SyncStatus } from "../types/contracts";
 
@@ -213,6 +214,27 @@ export default function DevicesPanel({ onClose }: Props) {
 
             {pairing && (
               <div className="mt-3 space-y-3 border-t border-dashed border-line pt-3">
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="rounded-xl border border-line bg-white p-2 shadow-sm dark:bg-white">
+                    <QRCodeSVG
+                      value={pairing.qr_payload}
+                      size={132}
+                      level="M"
+                      marginSize={0}
+                      aria-label="Pairing QR code"
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                      scan with the camera
+                    </p>
+                    <p className="text-[11px] leading-relaxed text-body">
+                      Opens the CodeGuard app and fills in the code for you. The QR contains the
+                      workspace key, so treat a screenshot like a password.
+                    </p>
+                  </div>
+                </div>
+
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"

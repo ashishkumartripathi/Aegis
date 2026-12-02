@@ -353,3 +353,17 @@ export const vibeCards = [
     metric: "pre-deploy",
   },
 ] as const;
+
+/**
+ * SHA-256 of every published v1.0.0 asset. Byte-identical to the release's
+ * `SHA256SUMS` manifest (562 bytes), so a mismatch here means the site is lying
+ * about a binary someone is about to run.
+ */
+export const checksums: Record<string, string> = {
+  "CodeGuard-1.0.0-win-x64.exe": "85a7b31a8257fd060076094e88e8b5657baab430e89158f0226c104ada6695cf",
+  "CodeGuard-1.0.0-win-x64.msi": "b10c021a4b7bd694ebda1000b9e57ec23abd935785642ed5752f5363ab702ffb",
+  "CodeGuard-1.0.0-aarch64.dmg": "b425c7b0cff11e574ebaa31d83b7a60c4a69a8ab519a4cabf61866b1fa0df45f",
+  "CodeGuard-1.0.0-x64.dmg": "291917bce428d130c9b03f9e0347adbfdd02adc8399fb18faace4431d1c4c07b",
+  "CodeGuard-1.0.0-x86_64.AppImage": "4a8409fca98f8cb231a664d88675c010a108b020816afdb528d8f8aa2218f975",
+  "CodeGuard-1.0.0-amd64.deb": "6d7552c1309a9778a197b3719a8061add7593f0bf1473c208a3bf5ef1bdea3e3",
+};
