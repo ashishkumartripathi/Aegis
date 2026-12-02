@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
+  <title id="title">Aegis — local-first security for autonomous coding agents</title>
+  <desc id="desc">Aegis wordmark with a shield emblem and the tagline: Let AI build. Let Aegis verify.</desc>
+
+  <defs>
+    <linearGradient id="surface" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080B0A"/>
+      <stop offset="0.55" stop-color="#0C1310"/>
+      <stop offset="1" stop-color="#070A09"/>
+    </linearGradient>
+
+    <radialGradient id="bloom" cx="0.16" cy="0.42" r="0.62">
+      <stop offset="0" stop-color="#A3E635" stop-opacity="0.16"/>
+      <stop offset="0.55" stop-color="#A3E635" stop-opacity="0.03"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#A3E635" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#A3E635" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E4FFB0"/>
+      <stop offset="1" stop-color="#7FC81C"/>
+    </linearGradient>
+
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M48 0H0V48" fill="none" stroke="#A3E635" stroke-opacity="0.075" stroke-width="1"/>
+    </pattern>
+
+    <clipPath id="card">
+      <rect x="0" y="0" width="1200" height="320" rx="20"/>
+    </clipPath>
+
+    <style>
+      .ui { font-family: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace; }
+      .wordmark { font-size: 96px; font-weight: 800; letter-spacing: 12px; fill: #F5F8F6; }
+      .kicker { font-size: 12.5px; letter-spacing: 4.4px; fill: #7C8A83; }
+      .tagline { font-size: 24px; font-weight: 500; letter-spacing: 0.1px; fill: #A9B5AE; }
+      .accent { fill: #C3F53F; }
+      .readout { font-size: 22px; font-weight: 700; fill: #EAF2EC; }
+      .readout-label { font-size: 10px; letter-spacing: 2.6px; fill: #6F7C76; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1200" height="320" fill="url(#surface)"/>
+    <rect width="1200" height="320" fill="url(#grid)"/>
+    <rect width="1200" height="320" fill="url(#bloom)"/>
+
+    <!-- telemetry ticks: sparse, deliberately uneven so the grid reads as captured data -->
+    <g fill="#A3E635">
+      <circle cx="336" cy="80" r="2" opacity="0.30"/>
+      <circle cx="912" cy="64" r="2" opacity="0.22"/>
+      <circle cx="720" cy="272" r="2" opacity="0.26"/>
+      <circle cx="480" cy="240" r="1.7" opacity="0.18"/>
+    </g>
+    <g stroke="#A3E635" stroke-width="1">
+      <path d="M1008 56v14" opacity="0.30"/>
+      <path d="M1120 232v14" opacity="0.22"/>
+    </g>
+
+    <!-- trailing signal strip: reads as sampled telemetry, not decoration -->
+    <g stroke="#A3E635" stroke-width="1.6" stroke-linecap="round">
+      <path d="M760 158v-10" opacity="0.26"/>
+      <path d="M800 158v-22" opacity="0.34"/>
+      <path d="M840 158v-6" opacity="0.20"/>
+      <path d="M880 158v-30" opacity="0.40"/>
+      <path d="M920 158v-16" opacity="0.24"/>
+      <path d="M960 158v-24" opacity="0.30"/>
+    </g>
+    <path d="M756 158H964" stroke="#A3E635" stroke-opacity="0.14" stroke-width="1"/>
+
+    <!-- shield emblem -->
+    <g transform="translate(0,0)">
+      <path d="M128 92 L182 117 V162 Q182 196 128 224 Q74 196 74 162 V117 Z"
+            fill="#0E1712" stroke="url(#shield)" stroke-width="3.4" stroke-linejoin="round"/>
+      <path d="M128 108 L166 126 V161 Q166 187 128 207 Q90 187 90 161 V126 Z"
+            fill="none" stroke="#A3E635" stroke-opacity="0.32" stroke-width="1.3" stroke-linejoin="round"/>
+      <path d="M108 160 L121 174 L149 142"
+            fill="none" stroke="#C3F53F" stroke-width="6.4"
+            stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <!-- editorial lockup -->
+    <text class="mono kicker" x="232" y="126">LOCAL-FIRST · AGENT SECURITY</text>
+    <text class="ui wordmark" x="226" y="212">AEGIS</text>
+    <text class="ui tagline" x="232" y="258">Let AI build. Let <tspan class="accent" font-weight="650">Aegis verify.</tspan></text>
+
+    <!-- right rail readouts -->
+    <path d="M1002 92V228" stroke="#1E2A24" stroke-width="1"/>
+    <g transform="translate(1136,0)" text-anchor="end">
+      <text class="mono readout" y="122">&lt;3ms</text>
+      <text class="mono readout-label" y="142">HOOK LATENCY</text>
+
+      <text class="mono readout" y="182">382</text>
+      <text class="mono readout-label" y="202">TESTS PASSING</text>
+
+      <text class="mono readout" y="242">v1.0.0</text>
+      <text class="mono readout-label" y="262">MIT · STABLE</text>
+    </g>
+  </g>
+
+  <rect x="0.6" y="0.6" width="1198.8" height="318.8" rx="20"
+        fill="none" stroke="url(#edge)" stroke-width="1.2"/>
+</svg>
