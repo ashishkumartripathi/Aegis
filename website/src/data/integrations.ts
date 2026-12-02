@@ -375,4 +375,17 @@ export const vibeCards = [
  * a v1.0.0 digest under a v1.0.1 filename would be worse than showing no digest:
  * the card would assert a hash that nobody can reproduce from the download.
  */
-export const checksums: Record<string, string> = {};
+export const checksums: Record<string, string> = {
+  "Aegis-1.0.1-aarch64.dmg":
+    "ac32f0cb0724b3e01925166414e16a779680a8ba54a946acd21a31f4b49aca9c",
+  "Aegis-1.0.1-amd64.deb":
+    "fd1294aa78ec28eb9119efbeade0bafefb4cf04a6b072087fe9a7fc66af66374",
+  "Aegis-1.0.1-win-x64.exe":
+    "1b7cce440bf71716af0b632effa2ccaf49541bf31b50c88ac391221a0c034b91",
+  "Aegis-1.0.1-win-x64.msi":
+    "8149ee2cafddc609f9f76610804dd5a19763b852396afc3957a5dbd0f4d4a5c9",
+  "Aegis-1.0.1-x64.dmg":
+    "e03a12a19dc0c16aab5d9899e0458a519613de66ce9d5f0a810ce9b81ccc27cc",
+  "Aegis-1.0.1-x86_64.AppImage":
+    "e44406181d26a0f35d064cc4bcf8351ddfef30915aedc7f84a9ece3d45c29f8d",
+};

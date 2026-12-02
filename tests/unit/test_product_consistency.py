@@ -116,6 +116,30 @@ def test_readme_and_site_use_the_shipping_filenames() -> None:
         assert f"Aegis-{VERSION}-{suffix}" in site, f"site has no link for {suffix}"
 
 
+def test_checksum_map_matches_the_published_manifest() -> None:
+    """Every digest shown on a card must equal the shipped SHA256SUMS line."""
+    manifest = _read(REPO_ROOT / "website" / "public" / "downloads" / "SHA256SUMS")
+    published = {}
+    for line in manifest.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        digest, _, name = line.partition("  ")
+        published[name.strip()] = digest.strip()
+
+    expected = {f"Aegis-{VERSION}-{suffix}" for suffix, _, _ in ARTIFACTS}
+    assert set(published) == expected, f"manifest covers {sorted(published)}"
+
+    site = _read(SITE_DATA)
+    start = site.index("export const checksums: Record<string, string> = {")
+    block = site[start : site.index("};", start)]
+    shown = dict(re.findall(r'"([^"]+)":\s*"([0-9a-f]{64})"', block))
+
+    assert set(shown) == expected, f"card digests cover {sorted(shown)}"
+    for name, digest in shown.items():
+        assert digest == published[name], f"{name} digest does not match the release"
+
+
 # --------------------------------------------------------------------------- 2
 def test_release_matrix_matches_the_copy() -> None:
     """The workflow's targets, the site's filenames and the README must agree."""
