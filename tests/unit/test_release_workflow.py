@@ -14,6 +14,7 @@ run finds out the hard way.
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
 import pytest
@@ -112,15 +113,25 @@ def test_assets_are_staged_under_canonical_names(workflow) -> None:
 
 
 def test_site_filenames_match_the_asset_names_ci_uploads(workflow) -> None:
-    """A card pointing at a name no job produces is a 404 on the live site."""
+    """A card pointing at a name no job produces is a 404 on the live site.
+
+    The version comes from `tauri.conf.json` rather than a literal: hardcoding it
+    here meant a version bump failed the suite instead of failing when the site
+    and the bundle actually disagreed.
+    """
     data = (REPO_ROOT / "website" / "src" / "data" / "integrations.ts").read_text(encoding="utf-8")
     staging = next(
         s for s in workflow["jobs"]["build"]["steps"] if "Stage canonical asset names" in s.get("name", "")
     )["run"]
-    for filename in ("Aegis-1.0.0-win-x64.exe", "Aegis-1.0.0-aarch64.dmg",
-                     "Aegis-1.0.0-x86_64.AppImage"):
+    config = json.loads(
+        (REPO_ROOT / "desktop" / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8")
+    )
+    version = config["version"]
+    assert f"/v{version}" in data, f"RELEASE_BASE does not point at v{version}"
+    for suffix in ("win-x64.exe", "aarch64.dmg", "x86_64.AppImage"):
+        filename = f"Aegis-{version}-{suffix}"
         assert filename in data, f"{filename} missing from the site data"
-        assert filename.split("1.0.0-")[1] in staging, f"{filename} is never uploaded"
+        assert suffix in staging, f"{filename} is never uploaded"
 
 
 def test_release_is_drafted_first_and_published_last(workflow) -> None:

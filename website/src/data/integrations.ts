@@ -116,7 +116,7 @@ export interface Installer {
  * version bump is a single edit.
  */
 export const RELEASE_BASE =
-  "https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0";
+  "https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1";
 
 /** Where a download card should point: store page, release asset, or local file. */
 export function installerHref(item: Installer): string {
@@ -124,12 +124,12 @@ export function installerHref(item: Installer): string {
 }
 
 export const release = {
-  version: "v1.0.0",
+  version: "v1.0.1",
   channel: "stable",
-  date: "November 2026",
+  date: "December 2026",
   /** Multi-platform manifest attached to the same release. */
   checksumsUrl: `${RELEASE_BASE}/SHA256SUMS`,
-  releaseUrl: "https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.0",
+  releaseUrl: "https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.1",
 };
 
 export const installers: Installer[] = [
@@ -139,8 +139,8 @@ export const installers: Installer[] = [
     arch: "10 / 11 · x64 & ARM64",
     formats: [".exe", ".msi"],
     size: "41 MB",
-    filename: "Aegis-1.0.0-win-x64.exe",
-    url: `${RELEASE_BASE}/Aegis-1.0.0-win-x64.exe`,
+    filename: "Aegis-1.0.1-win-x64.exe",
+    url: `${RELEASE_BASE}/Aegis-1.0.1-win-x64.exe`,
     cta: "Download for Windows",
     features: ["System Tray Guardian", "Offline folder audits", "Native keychain vault"],
   },
@@ -150,8 +150,8 @@ export const installers: Installer[] = [
     arch: "Apple Silicon · Intel build attached",
     formats: [".dmg"],
     size: "52 MB",
-    filename: "Aegis-1.0.0-aarch64.dmg",
-    url: `${RELEASE_BASE}/Aegis-1.0.0-aarch64.dmg`,
+    filename: "Aegis-1.0.1-aarch64.dmg",
+    url: `${RELEASE_BASE}/Aegis-1.0.1-aarch64.dmg`,
     cta: "Download for macOS",
     features: ["Native arm64 + x64 dmg", "Keychain integration", "Menu bar guardian"],
   },
@@ -161,8 +161,8 @@ export const installers: Installer[] = [
     arch: "Ubuntu · Debian · Fedora · Arch",
     formats: [".AppImage", ".deb"],
     size: "47 MB",
-    filename: "Aegis-1.0.0-x86_64.AppImage",
-    url: `${RELEASE_BASE}/Aegis-1.0.0-x86_64.AppImage`,
+    filename: "Aegis-1.0.1-x86_64.AppImage",
+    url: `${RELEASE_BASE}/Aegis-1.0.1-x86_64.AppImage`,
     cta: "Download for Linux",
     features: ["AppImage + .deb", "systemd socket", "Headless MCP server"],
   },
@@ -182,7 +182,7 @@ export const installers: Installer[] = [
     arch: "Google Play · 12+",
     formats: ["Google Play", ".apk"],
     size: "26 MB",
-    filename: "Aegis-1.0.0-android.apk",
+    filename: "Aegis-1.0.1-android.apk",
     cta: "Open Google Play",
     features: ["Approval gate on the go", "Push alerts for blocks", "Sync with desktop"],
   },
@@ -355,15 +355,12 @@ export const vibeCards = [
 ] as const;
 
 /**
- * SHA-256 of every published v1.0.0 asset. Byte-identical to the release's
- * `SHA256SUMS` manifest (562 bytes), so a mismatch here means the site is lying
- * about a binary someone is about to run.
+ * SHA-256 of every published asset, keyed by exact filename. Byte-identical to
+ * the release's `SHA256SUMS` manifest, so a mismatch here means the site is
+ * lying about a binary someone is about to run.
+ *
+ * Empty until the v1.0.1 release publishes and its manifest is synced. Shipping
+ * a v1.0.0 digest under a v1.0.1 filename would be worse than showing no digest:
+ * the card would assert a hash that nobody can reproduce from the download.
  */
-export const checksums: Record<string, string> = {
-  "Aegis-1.0.0-win-x64.exe": "d662932be370af62581627c76d8843ea32f91e8c13be17994776fb0fc4a0efda",
-  "Aegis-1.0.0-win-x64.msi": "816a14ef27743594d16b1cb1b8d6af71bde4a30e3b50b761c5cd2eb0cf25a0e0",
-  "Aegis-1.0.0-aarch64.dmg": "75047cfb2c54b85a8ddbf01b20839a35ca93f22c1276d8760843c7805e4b6aa2",
-  "Aegis-1.0.0-x64.dmg": "90fe87c658a49625769ad40662b74c19dba5f960055af5708cfdbeb866d09258",
-  "Aegis-1.0.0-x86_64.AppImage": "c9f8c28391e8bc28225ceae4c4952b72114c25818cca336ac3271832e6478e2e",
-  "Aegis-1.0.0-amd64.deb": "cf11ef5811f24dfcf92734c3296feb466e4179598ea9a3a693f436aeacc3cd27",
-};
+export const checksums: Record<string, string> = {};

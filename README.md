@@ -5,13 +5,13 @@
 **Local-first security, hallucination prevention, and sandboxed patch governance for autonomous coding agents.**
 
 [![Aegis CI](https://img.shields.io/github/actions/workflow/status/ashishkumartripathi/Aegis/ci.yml?branch=main&style=for-the-badge&label=Aegis%20CI)](https://github.com/ashishkumartripathi/Aegis/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/ashishkumartripathi/Aegis?style=for-the-badge&label=Release)](https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.0)
+[![Release](https://img.shields.io/github/v/release/ashishkumartripathi/Aegis?style=for-the-badge&label=Release)](https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.1)
 ![Tests](https://img.shields.io/badge/Tests-382%20Passing-2ea043?style=for-the-badge)
 ![Latency](https://img.shields.io/badge/Latency-%3C3ms-8ab824?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-3b7dd8?style=for-the-badge)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?style=for-the-badge&logo=python&logoColor=white)
 
-**[Live 3D Website](https://aegis.ashishforaiml.workers.dev)** • **[Download Desktop App (v1.0.0)](https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.0)** • **[Quickstart](#-30-second-quickstart)** • **[Architecture](#-architecture)**
+**[Live 3D Website](https://aegis.ashishforaiml.workers.dev)** • **[Download Desktop App (v1.0.1)](https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.1)** • **[Quickstart](#-30-second-quickstart)** • **[Architecture](#-architecture)**
 
 <img src="docs/assets/aegis-preview.png" alt="Aegis Guardian Console — dashboard after scanning a repository" width="1280" />
 
@@ -77,7 +77,7 @@ aegis serve                       # FastAPI backend + React Guardian Console on 
 
 ---
 
-## 💻 Desktop Downloads — v1.0.0
+## 💻 Desktop Downloads — v1.0.1
 
 The native shell bundles the engine as a sidecar and runs the Guardian Console in a
 system-tray window: closing the window keeps protection running, quitting stops the
@@ -85,12 +85,12 @@ engine, and the sidecar watches the host PID so a forced kill cannot orphan it.
 
 | Platform | Installer | Size |
 | :--- | :--- | ---: |
-| ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078d6?style=flat-square&logo=windows&logoColor=white) | [`Aegis-1.0.0-win-x64.exe`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-win-x64.exe) · NSIS | 41.4 MB |
-| ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078d6?style=flat-square&logo=windows&logoColor=white) | [`Aegis-1.0.0-win-x64.msi`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-win-x64.msi) · MSI | 42.1 MB |
-| ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?style=flat-square&logo=apple&logoColor=white) | [`Aegis-1.0.0-aarch64.dmg`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-aarch64.dmg) | 36.5 MB |
-| ![macOS](https://img.shields.io/badge/macOS-Intel-000000?style=flat-square&logo=apple&logoColor=white) | [`Aegis-1.0.0-x64.dmg`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-x64.dmg) | 34.9 MB |
-| ![Linux](https://img.shields.io/badge/Linux-x64-FCC624?style=flat-square&logo=linux&logoColor=black) | [`Aegis-1.0.0-x86_64.AppImage`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-x86_64.AppImage) | 133.5 MB |
-| ![Linux](https://img.shields.io/badge/Linux-Debian%20%2F%20Ubuntu-FCC624?style=flat-square&logo=linux&logoColor=black) | [`Aegis-1.0.0-amd64.deb`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-amd64.deb) | 55.0 MB |
+| ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078d6?style=flat-square&logo=windows&logoColor=white) | [`Aegis-1.0.1-win-x64.exe`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1/Aegis-1.0.1-win-x64.exe) · NSIS | 41.4 MB |
+| ![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078d6?style=flat-square&logo=windows&logoColor=white) | [`Aegis-1.0.1-win-x64.msi`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1/Aegis-1.0.1-win-x64.msi) · MSI | 42.1 MB |
+| ![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?style=flat-square&logo=apple&logoColor=white) | [`Aegis-1.0.1-aarch64.dmg`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1/Aegis-1.0.1-aarch64.dmg) | 36.5 MB |
+| ![macOS](https://img.shields.io/badge/macOS-Intel-000000?style=flat-square&logo=apple&logoColor=white) | [`Aegis-1.0.1-x64.dmg`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1/Aegis-1.0.1-x64.dmg) | 34.9 MB |
+| ![Linux](https://img.shields.io/badge/Linux-x64-FCC624?style=flat-square&logo=linux&logoColor=black) | [`Aegis-1.0.1-x86_64.AppImage`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1/Aegis-1.0.1-x86_64.AppImage) | 133.5 MB |
+| ![Linux](https://img.shields.io/badge/Linux-Debian%20%2F%20Ubuntu-FCC624?style=flat-square&logo=linux&logoColor=black) | [`Aegis-1.0.1-amd64.deb`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1/Aegis-1.0.1-amd64.deb) | 55.0 MB |
 
 Artifacts are unsigned, so the OS will warn on first launch.
 
@@ -101,7 +101,7 @@ Every release publishes a manifest generated by CI from the uploaded artifacts
 (`sha256sum -c` is run before the release is published):
 
 ```bash
-curl -LO https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/SHA256SUMS
+curl -LO https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1/SHA256SUMS
 sha256sum -c SHA256SUMS --ignore-missing
 ```
 
