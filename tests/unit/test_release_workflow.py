@@ -144,13 +144,23 @@ def test_shell_passes_its_pid_to_the_engine() -> None:
 
 
 def test_engine_accepts_the_flag_on_the_command_line() -> None:
+    """The flag must be a real Click option on `serve`.
+
+    Asserted against the parsed parameter model instead of the rendered help:
+    Rich wraps and colourises the option column, so a substring match on
+    `--help` output measures the terminal width, not the CLI. That is precisely
+    how this test passed locally and failed on CI (run #12 annotation).
+    """
+    import typer.main
     from typer.testing import CliRunner
 
     from cli.main import app
 
     result = CliRunner().invoke(app, ["serve", "--help"])
-    assert result.exit_code == 0
-    assert "--parent-pid" in result.output
+    assert result.exit_code == 0  # rendering itself must not raise
+
+    serve = typer.main.get_command(app).commands["serve"]
+    assert "--parent-pid" in [opt for param in serve.params for opt in param.opts]
 
 
 def test_entry_point_arms_the_watchdog_before_typer() -> None:

@@ -148,7 +148,22 @@ jobs:
           npm run build
 
       - name: Freeze the engine sidecar
-        run: python desktop/build_sidecar.py --target "${{ matrix.triple }}"
+        run: |
+          set -o pipefail
+          python desktop/build_sidecar.py --target "${{ matrix.triple }}" 2>&1 | tee /tmp/sidecar.log
+
+      # Run #3 failed here on macos-15-intel only (96s, every other platform
+      # green) and job logs require a signed-in session, so the only public
+      # evidence was "exit code 1". Annotations are public: publish the tail.
+      - name: Annotate a sidecar build failure
+        if: failure()
+        run: |
+          if [ -f /tmp/sidecar.log ]; then
+            tail -30 /tmp/sidecar.log | while IFS= read -r line; do
+              echo "::error title=sidecar::$line"
+            done
+            { echo "### Sidecar build tail"; tail -30 /tmp/sidecar.log | sed 's/^/    /'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Install desktop dependencies
         working-directory: desktop
