@@ -26,7 +26,10 @@ jobs:
       - name: Install Python dependencies & CLI from pyproject.toml
         run: |
           python -m pip install --upgrade pip
-          pip install -e . pytest
+          # The `dev` extra carries pytest-timeout (used by conftest) and
+          # pytest-cov. Installing bare `pytest` leaves the timeout plugin out and
+          # makes the local and CI test environments disagree.
+          pip install -e ".[dev]"
 
       - name: Build frontend
         working-directory: frontend
@@ -35,7 +38,32 @@ jobs:
           npm run build
 
       - name: Run automated test suite
-        run: pytest -q
+        run: |
+          set -o pipefail
+          pytest -q --tb=short 2>&1 | tee /tmp/pytest.log
+
+      # Job logs need a signed-in session, so an anonymous observer (or an agent
+      # triaging this run) only ever sees "exit code 1". Annotations do render
+      # publicly, so the failing node ids are published as error annotations and
+      # as a job summary instead of being buried in a log nobody can open.
+      - name: Surface failing tests as annotations
+        if: failure()
+        run: |
+          echo "### Failing tests" >> "$GITHUB_STEP_SUMMARY"
+          grep -E "^(FAILED|ERROR)" /tmp/pytest.log | head -40 > /tmp/failing.txt || true
+          if [ -s /tmp/failing.txt ]; then
+            while IFS= read -r line; do
+              echo "::error title=pytest::$line"
+            done < /tmp/failing.txt
+            sed -E 's/^(FAILED|ERROR) ([^ ]+).*/\2/' /tmp/failing.txt | sort -u \
+              | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error title=pytest::suite failed without FAILED/ERROR lines (collection or crash)"
+            tail -40 /tmp/pytest.log | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+            tail -20 /tmp/pytest.log | while IFS= read -r line; do
+              echo "::error title=pytest::$line"
+            done
+          fi
 
       - name: Run CodeGuard self-scan (excluding intentional vulnerable fixtures)
         run: |
