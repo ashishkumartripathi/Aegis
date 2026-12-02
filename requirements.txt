@@ -1,4 +1,4 @@
--e git+https://github.com/ashishkumartripathi/Aegis.git@3ef5f02b5219d11cfe8fba958b41d08801b0d5af#egg=aegis_ai
+-e git+https://github.com/ashishkumartripathi/Aegis.git@main#egg=aegis_ai
 alembic==1.20.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
