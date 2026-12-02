@@ -5,7 +5,9 @@
 [![Aegis CI](https://github.com/ashishkumartripathi/Aegis/actions/workflows/ci.yml/badge.svg)](https://github.com/ashishkumartripathi/Aegis/actions/workflows/ci.yml)
 ![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
 ![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB.svg)
-![Tests: 230+ Passing](https://img.shields.io/badge/Tests-230%2B%20Passing-brightgreen.svg)
+![Tests: 382 Passing](https://img.shields.io/badge/Tests-382%20Passing-brightgreen.svg)
+
+[Website](https://aegis.pages.dev) · [Desktop downloads](https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.0) · [Releases](https://github.com/ashishkumartripathi/Aegis/releases)
 
 Aegis is a local-first security, reliability, and governance platform for autonomous coding agents (**OpenAI Codex**, **Claude Code**, and **Google Antigravity**). It intercepts agent tool calls in **under 3 milliseconds** to block risky shell execution, prevent leaked credentials, catch hallucinated packages, and validate sandbox-tested patches before code ever reaches Git.
 
@@ -27,24 +29,29 @@ Aegis closes that gap without slowing developers down:
 
 ## 30-Second Quickstart
 
-### Local CLI & Guardian Console
-
 ```bash
 # 1. Install Aegis
-pip install -e .
+pip install "git+https://github.com/ashishkumartripathi/Aegis.git"
 
 # 2. Initialize team policy (.aegis.yaml) & coding-agent hooks
 aegis init
 
-# 3. Run a deterministic security & hallucination scan
-aegis scan . --fail-on critical
-
-# 4. Verify all imports against your repository AST symbol index
-aegis verify .
-
-# 5. Launch the local FastAPI backend & React Guardian Console
-aegis serve --host 127.0.0.1 --port 8000
+# 3. Serve Aegis to your coding agent over MCP (stdio)
+aegis mcp
 ```
+
+From there, the same binary covers the rest of the loop:
+
+```bash
+aegis scan . --fail-on critical   # deterministic security & hallucination scan
+aegis verify .                    # check every import against the AST symbol index
+aegis serve                       # FastAPI backend + React Guardian Console on :8000
+```
+
+> **Note on the package name.** `pip install aegis-ai` resolves to an unrelated
+> project owned by Red Hat, so until we publish under a name we control, install
+> from the repository above. From a checkout, `pip install -e ".[dev]"` is
+> equivalent and adds the test toolchain.
 
 ### Docker Compose Deployment
 
@@ -52,6 +59,34 @@ aegis serve --host 127.0.0.1 --port 8000
 cp .env.example .env
 docker compose up --build
 ```
+
+---
+
+## Desktop App — v1.0.0
+
+The native shell bundles the engine as a sidecar and runs the Guardian Console in
+a system-tray window: closing the window keeps protection running, quitting the
+app stops the engine, and the sidecar watches the host PID so a forced kill
+cannot orphan it. Every build comes from GitHub Actions on the tagged commit and
+ships with a `SHA256SUMS` manifest.
+
+| Platform | Installer | Size |
+| :--- | :--- | ---: |
+| Windows 10 / 11 x64 | [`.exe` (NSIS)](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-win-x64.exe) | 41.4 MB |
+| Windows 10 / 11 x64 | [`.msi`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-win-x64.msi) | 42.1 MB |
+| macOS (Apple silicon) | [`.dmg`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-aarch64.dmg) | 36.5 MB |
+| macOS (Intel) | [`.dmg`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-x64.dmg) | 34.9 MB |
+| Linux x64 | [`.AppImage`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-x86_64.AppImage) | 133.5 MB |
+| Linux x64 (Debian/Ubuntu) | [`.deb`](https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/Aegis-1.0.0-amd64.deb) | 55.0 MB |
+
+Verify a download before running it:
+
+```bash
+curl -LO https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0/SHA256SUMS
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+Artifacts are unsigned, so the OS will warn on first launch.
 
 ---
 
@@ -106,7 +141,7 @@ verification:
 
 ## Testing & CI/CD
 
-* **230+ Automated Tests:** Full `pytest` suite covering AST rules, taint tracing, symbol resolution, hook latency, path traversal protection, and patch safety.
+* **382 Automated Tests:** Full `pytest` suite covering AST rules, taint tracing, symbol resolution, hook latency, path traversal protection, and patch safety.
 * **Automated CI Pipeline:** Every push and pull request runs dependency installation, React production builds, `pytest`, and `aegis scan` self-verification via `.github/workflows/ci.yml`.
 
 ---
