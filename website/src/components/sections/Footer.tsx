@@ -44,7 +44,7 @@ export default function Footer() {
                 >
                   let ai build
                   <span className="h-1 w-1 bg-lime/60" />
-                  let codeguard verify
+                  let aegis verify
                   <span className="h-1 w-1 bg-crimson/60" />
                 </span>
               ))}
@@ -61,7 +61,7 @@ export default function Footer() {
                 <ShieldCheck className="h-4.5 w-4.5 text-lime" strokeWidth={2.2} />
               </span>
               <span className="font-display text-[17px] font-bold tracking-[-0.02em] text-chalk">
-                CODEGUARD<span className="text-lime">AI</span>
+                AEGIS<span className="text-lime">AI</span>
               </span>
             </div>
             <p className="mt-4 max-w-[300px] text-[13px] leading-relaxed text-ash">
@@ -101,7 +101,7 @@ export default function Footer() {
 
         <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-hair pt-6">
           <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-ash/80">
-            © 2026 CodeGuard AI — local-first
+            © 2026 Aegis — local-first
           </p>
           <div className="flex items-center gap-5 font-mono text-[9px] uppercase tracking-[0.16em] text-ash/80">
             <span>hook &lt;3ms</span>

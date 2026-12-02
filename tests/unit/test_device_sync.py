@@ -29,10 +29,10 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 @pytest.fixture(autouse=True)
 def isolated_state(tmp_path: Path, monkeypatch):
     """Every test gets its own database and its own vault file."""
-    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "sync.db"))
-    monkeypatch.setenv("CODEGUARD_VAULT_PATH", str(tmp_path / "vault.json"))
-    monkeypatch.setenv("CODEGUARD_VAULT_BACKEND", "file")
-    monkeypatch.delenv("CODEGUARD_OFFLINE_ONLY", raising=False)
+    monkeypatch.setenv("AEGIS_DB", str(tmp_path / "sync.db"))
+    monkeypatch.setenv("AEGIS_VAULT_PATH", str(tmp_path / "vault.json"))
+    monkeypatch.setenv("AEGIS_VAULT_BACKEND", "file")
+    monkeypatch.delenv("AEGIS_OFFLINE_ONLY", raising=False)
     get_settings.cache_clear()
     yield
     get_settings.cache_clear()
@@ -67,7 +67,7 @@ def _change(entity: str, entity_id: str, secret: str, payload: dict, when: dt.da
 def test_pairing_code_is_six_digits_and_single_use(db: Database) -> None:
     init = auth.create_pairing(db)
     assert len(init.code) == 6 and init.code.isdigit()
-    assert init.qr_payload.startswith("codeguard://pair?code=")
+    assert init.qr_payload.startswith("aegis://pair?code=")
     assert f"code={init.code}" in init.qr_payload
     assert "key=" in init.qr_payload
 
@@ -309,7 +309,7 @@ def test_diff_preview_is_bounded_and_real(tmp_path: Path) -> None:
 
 
 def test_offline_mode_queues_without_raising(db: Database) -> None:
-    """CODEGUARD_OFFLINE_ONLY=true is the default: sync must be a quiet no-op."""
+    """AEGIS_OFFLINE_ONLY=true is the default: sync must be a quiet no-op."""
     assert get_settings().offline_only is True
     engine.record_change(db, "policy", "root", {"v": 1})
 
@@ -325,7 +325,7 @@ def test_offline_mode_queues_without_raising(db: Database) -> None:
 
 def test_sync_now_flushes_when_network_is_allowed(db: Database, monkeypatch) -> None:
     engine.record_change(db, "policy", "root", {"v": 1})
-    monkeypatch.setenv("CODEGUARD_OFFLINE_ONLY", "false")
+    monkeypatch.setenv("AEGIS_OFFLINE_ONLY", "false")
     get_settings.cache_clear()
 
     result = engine.sync_now(db)
@@ -353,7 +353,7 @@ def test_alembic_upgrade_and_downgrade_are_clean(tmp_path: Path, monkeypatch) ->
     from alembic.config import Config
 
     target = tmp_path / "migrated.db"
-    monkeypatch.setenv("CODEGUARD_DB", str(target))
+    monkeypatch.setenv("AEGIS_DB", str(target))
     get_settings.cache_clear()
 
     config = Config(str(REPO_ROOT / "alembic.ini"))
@@ -406,7 +406,7 @@ def test_api_pairing_push_pull_and_decide(api_client) -> None:
     secret = done["workspace_secret"]
     assert done["device"]["kind"] == "mobile"
 
-    headers = {"X-CodeGuard-Sync-Token": token}
+    headers = {"X-Aegis-Sync-Token": token}
     devices = api_client.get("/api/sync/devices", headers=headers).json()
     assert [d["name"] for d in devices] == ["iPhone"]
 
@@ -453,34 +453,34 @@ def test_api_decision_flows_through_the_gate(api_client) -> None:
         diff="--- a/.env\n+++ b/.env",
     )
 
-    pending = api_client.get("/api/sync/approvals", headers={"X-CodeGuard-Sync-Token": token}).json()
+    pending = api_client.get("/api/sync/approvals", headers={"X-Aegis-Sync-Token": token}).json()
     assert [gate["event_id"] for gate in pending] == ["evt-api"]
 
     decided = api_client.post(
         "/api/sync/approvals/evt-api/decide",
         json={"decision": "approve", "note": "ok"},
-        headers={"X-CodeGuard-Sync-Token": token},
+        headers={"X-Aegis-Sync-Token": token},
     ).json()
     assert decided["status"] == "approved"
 
     again = api_client.post(
         "/api/sync/approvals/evt-api/decide",
         json={"decision": "block"},
-        headers={"X-CodeGuard-Sync-Token": token},
+        headers={"X-Aegis-Sync-Token": token},
     )
     assert again.status_code == 409
 
     missing = api_client.post(
         "/api/sync/approvals/does-not-exist/decide",
         json={"decision": "block"},
-        headers={"X-CodeGuard-Sync-Token": token},
+        headers={"X-Aegis-Sync-Token": token},
     )
     assert missing.status_code == 404
 
 
 def test_api_rejects_a_bad_token(api_client) -> None:
     response = api_client.get(
-        "/api/sync/devices", headers={"X-CodeGuard-Sync-Token": "cg_sync_bogus"}
+        "/api/sync/devices", headers={"X-Aegis-Sync-Token": "cg_sync_bogus"}
     )
     assert response.status_code == 401
 
@@ -490,7 +490,7 @@ def test_api_revoked_device_token_stops_working(api_client) -> None:
     done = api_client.post(
         "/api/sync/pair/complete", json={"code": init["code"], "device_name": "Old phone"}
     ).json()
-    headers = {"X-CodeGuard-Sync-Token": done["sync_token"]}
+    headers = {"X-Aegis-Sync-Token": done["sync_token"]}
 
     assert api_client.get("/api/sync/devices", headers=headers).status_code == 200
     assert api_client.delete(f"/api/sync/devices/{done['device']['device_id']}").status_code == 200

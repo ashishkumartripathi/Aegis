@@ -1,4 +1,4 @@
-"""Domain models that genuinely exist (CodeGuard Verify fixture)."""
+"""Domain models that genuinely exist (Aegis Verify fixture)."""
 
 from __future__ import annotations
 

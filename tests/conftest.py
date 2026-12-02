@@ -55,7 +55,7 @@ def project_copy(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def db(tmp_path: Path) -> Database:
-    return Database(tmp_path / "codeguard-test.db")
+    return Database(tmp_path / "aegis-test.db")
 
 
 @pytest.fixture
@@ -65,7 +65,7 @@ def api_client(tmp_path, monkeypatch):
 
     from backend.api.main import app
 
-    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "api.db"))
+    monkeypatch.setenv("AEGIS_DB", str(tmp_path / "api.db"))
     with TestClient(app) as client:
         client.db_path = tmp_path / "api.db"  # type: ignore[attr-defined]
         yield client

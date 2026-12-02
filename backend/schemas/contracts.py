@@ -324,7 +324,7 @@ class GuardianHookRequest(BaseModel):
     hook: GuardianHook = "pre_tool"
     tool_name: str
     tool_input: dict = Field(default_factory=dict)
-    # Repository the agent is editing. Defaults to the CODEGUARD_ROOT env var/process cwd.
+    # Repository the agent is editing. Defaults to the AEGIS_ROOT env var/process cwd.
     target_path: str | None = None
     session_id: str | None = None
 

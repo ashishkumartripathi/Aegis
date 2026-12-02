@@ -1,4 +1,4 @@
-"""Human-verified feedback store: the only training signal CodeGuard accepts.
+"""Human-verified feedback store: the only training signal Aegis accepts.
 
 Two rules keep this honest:
 

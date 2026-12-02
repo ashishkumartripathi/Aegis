@@ -1,4 +1,4 @@
-"""Process-level runtime supervision for the CodeGuard engine."""
+"""Process-level runtime supervision for the Aegis engine."""
 
 from __future__ import annotations
 

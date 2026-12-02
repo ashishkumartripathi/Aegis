@@ -77,7 +77,7 @@ class ScanProfiler:
         self._start_wall = time.perf_counter()
         self._cpu_start = time.process_time()
         self._stop.clear()
-        self._thread = threading.Thread(target=self._sample_loop, name="codeguard-profiler", daemon=True)
+        self._thread = threading.Thread(target=self._sample_loop, name="aegis-profiler", daemon=True)
         self._thread.start()
         return self
 

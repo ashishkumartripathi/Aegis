@@ -28,7 +28,7 @@ DEFAULT_TIMEOUT = 60.0
 _ASKPASS = """#!/bin/sh
 case "$1" in
   Username*|username*) printf '%s' "x-access-token" ;;
-  *) printf '%s' "${CODEGUARD_GIT_TOKEN}" ;;
+  *) printf '%s' "${AEGIS_GIT_TOKEN}" ;;
 esac
 """
 
@@ -50,14 +50,14 @@ def _prepare_env(token: str | None, folder: Path) -> dict[str, str]:
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_CONFIG")}
     env["GIT_TERMINAL_PROMPT"] = "0"
     if token:
-        shim = folder / ".codeguard-askpass.sh"
+        shim = folder / ".aegis-askpass.sh"
         shim.write_text(_ASKPASS, encoding="utf-8")
         try:
             shim.chmod(0o700)
         except OSError:  # pragma: no cover - filesystems without POSIX modes
             pass
         env["GIT_ASKPASS"] = str(shim)
-        env["CODEGUARD_GIT_TOKEN"] = token
+        env["AEGIS_GIT_TOKEN"] = token
     return env
 
 
@@ -83,7 +83,7 @@ def clone_repository(
     safe_branch = validate_branch(branch)
     url = canonical_repo_url(repo_url) + ".git"
 
-    with tempfile.TemporaryDirectory(prefix="codeguard-github-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="aegis-github-") as tmp:
         workspace = Path(tmp)
         destination = workspace / f"{owner}-{repo}"
         args = [

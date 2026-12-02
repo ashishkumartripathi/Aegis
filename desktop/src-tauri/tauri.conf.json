@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "CodeGuard AI",
+  "productName": "Aegis",
   "version": "1.0.0",
-  "identifier": "ai.codeguard.desktop",
+  "identifier": "ai.aegis.desktop",
   "build": {
     "frontendDist": "../../frontend/dist",
     "devUrl": "http://localhost:5173",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "CodeGuard AI",
+        "title": "Aegis",
         "label": "main",
         "width": 1440,
         "height": 900,
@@ -37,9 +37,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "externalBin": ["binaries/codeguard-engine"],
+    "externalBin": ["binaries/aegis-engine"],
     "shortDescription": "Local-first verification layer for AI-written code",
-    "longDescription": "CodeGuard AI audits folders offline, verifies AST symbols, proposes sandbox-proven patches and guards your coding agents in real time.",
+    "longDescription": "Aegis audits folders offline, verifies AST symbols, proposes sandbox-proven patches and guards your coding agents in real time.",
     "windows": {
       "nsis": {
         "installMode": "currentUser",

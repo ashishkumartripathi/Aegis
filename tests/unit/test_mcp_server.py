@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from backend.codeguard import mcp_server
-from backend.codeguard.mcp_server import (
+from backend.aegis import mcp_server
+from backend.aegis.mcp_server import (
     TOOL_NAMES,
     build_server,
     create_vibe_checkpoint,
@@ -21,7 +21,7 @@ from backend.codeguard.mcp_server import (
 @pytest.fixture(autouse=True)
 def isolated_db(tmp_path: Path, monkeypatch) -> None:
     """The MCP tools build their own Database(): point it at a scratch file."""
-    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "mcp.db"))
+    monkeypatch.setenv("AEGIS_DB", str(tmp_path / "mcp.db"))
 
 
 def test_all_five_tools_are_registered() -> None:
@@ -113,7 +113,7 @@ def test_audit_tool_reports_offline_mode(monkeypatch) -> None:
     from backend.github import OfflineModeError
 
     def blocked(repo_url, branch="main"):
-        raise OfflineModeError("set CODEGUARD_OFFLINE_ONLY=false")
+        raise OfflineModeError("set AEGIS_OFFLINE_ONLY=false")
 
     monkeypatch.setattr(mcp_server, "audit_github_repo", mcp_server.audit_github_repo)
     import backend.github as github_pkg

@@ -1,7 +1,7 @@
 """Parent-PID watchdog: the sidecar must never outlive the desktop shell.
 
 The behaviour that matters is the one that used to leak processes: Tauri is force
-killed, no cleanup runs, and ``codeguard-engine`` keeps the port open. These tests
+killed, no cleanup runs, and ``aegis-engine`` keeps the port open. These tests
 exercise the real syscall path against real child processes rather than mocking
 ``pid_alive``, so a platform regression is caught rather than hidden.
 """
@@ -101,7 +101,7 @@ def test_own_pid_is_rejected() -> None:
 
 def test_no_parent_pid_means_no_thread() -> None:
     assert start_parent_watchdog() is None
-    assert not [t for t in threading.enumerate() if t.name == "codeguard-parent-watchdog"]
+    assert not [t for t in threading.enumerate() if t.name == "aegis-parent-watchdog"]
 
 
 # -- liveness probe ----------------------------------------------------------
@@ -160,21 +160,21 @@ def test_arming_twice_starts_one_thread(sleeping_child) -> None:
     first = start_parent_watchdog(sleeping_child.pid, interval=0.05)
     second = start_parent_watchdog(sleeping_child.pid, interval=0.05)
     assert first == second == sleeping_child.pid
-    threads = [t for t in threading.enumerate() if t.name == "codeguard-parent-watchdog"]
+    threads = [t for t in threading.enumerate() if t.name == "aegis-parent-watchdog"]
     assert len(threads) == 1
 
 
 def test_watchdog_thread_is_a_daemon(sleeping_child) -> None:
     """A non-daemon thread would block interpreter shutdown."""
     start_parent_watchdog(sleeping_child.pid, interval=0.05)
-    threads = [t for t in threading.enumerate() if t.name == "codeguard-parent-watchdog"]
+    threads = [t for t in threading.enumerate() if t.name == "aegis-parent-watchdog"]
     assert threads and threads[0].daemon is True
 
 
 def test_disarming_stops_the_thread_and_allows_rearming(sleeping_child) -> None:
     assert start_parent_watchdog(sleeping_child.pid, interval=0.05) == sleeping_child.pid
     assert stop_parent_watchdog() is True
-    assert not [t for t in threading.enumerate() if t.name == "codeguard-parent-watchdog"]
+    assert not [t for t in threading.enumerate() if t.name == "aegis-parent-watchdog"]
 
     assert start_parent_watchdog(sleeping_child.pid, interval=0.05) == sleeping_child.pid
 

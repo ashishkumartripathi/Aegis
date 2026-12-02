@@ -269,7 +269,7 @@ export default function VideoAndSim() {
                         : "text-ash hover:text-chalk"
                     }`}
                   >
-                    {option === "with" ? "with codeguard" : "without codeguard"}
+                    {option === "with" ? "with aegis" : "without aegis"}
                   </button>
                 ))}
               </div>

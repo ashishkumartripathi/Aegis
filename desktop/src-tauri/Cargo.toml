@@ -1,13 +1,13 @@
 [package]
-name = "codeguard-desktop"
+name = "aegis-desktop"
 version = "1.0.0"
-description = "CodeGuard AI — native desktop guardian"
-authors = ["CodeGuard AI"]
+description = "Aegis — native desktop guardian"
+authors = ["Aegis"]
 edition = "2021"
 rust-version = "1.77"
 
 [lib]
-name = "codeguard_desktop_lib"
+name = "aegis_desktop_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -27,7 +27,7 @@ serde_json = "1"
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-shell = "2"
 
-# Mobile-only: `codeguard://pair?...` links from the pairing QR.
+# Mobile-only: `aegis://pair?...` links from the pairing QR.
 [target.'cfg(any(target_os = "android", target_os = "ios"))'.dependencies]
 tauri-plugin-deep-link = "2"
 

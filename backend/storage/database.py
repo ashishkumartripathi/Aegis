@@ -1,6 +1,6 @@
 """SQLite persistence (WAL, parameterized queries only).
 
-The database is the only state CodeGuard keeps: scans, findings, patch
+The database is the only state Aegis keeps: scans, findings, patch
 proposals and sandbox validation logs. It is safe to inspect with any SQLite
 client, and it works fully offline.
 """
@@ -22,7 +22,7 @@ from backend.schemas.contracts import (
     UnifiedFinding,
 )
 
-DEFAULT_DB_FILENAME = "codeguard.db"
+DEFAULT_DB_FILENAME = "aegis.db"
 SCHEMA_VERSION = 5
 
 # Additive migrations for databases created by an earlier schema. Each entry is
@@ -37,7 +37,7 @@ COLUMN_MIGRATIONS: tuple[tuple[str, str, str], ...] = (
 
 
 def default_db_path() -> Path:
-    override = os.environ.get("CODEGUARD_DB")
+    override = os.environ.get("AEGIS_DB")
     if override:
         return Path(override).expanduser()
     return Path(__file__).resolve().parents[2] / DEFAULT_DB_FILENAME
@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS guardian_events (
 CREATE INDEX IF NOT EXISTS idx_guardian_created ON guardian_events (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_guardian_decision ON guardian_events (decision);
 
--- Vibe-checkpoints: metadata only; snapshots live on disk under .codeguard/.
+-- Vibe-checkpoints: metadata only; snapshots live on disk under .aegis/.
 CREATE TABLE IF NOT EXISTS checkpoints (
     checkpoint_id TEXT PRIMARY KEY,
     workspace_path TEXT NOT NULL,

@@ -17,7 +17,7 @@ from backend.ingestion.discovery import PathValidationError
 from backend.remediation.manager import ApprovalError
 from backend.storage.database import Database, default_db_path
 
-logger = logging.getLogger("codeguard")
+logger = logging.getLogger("aegis")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
 FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
@@ -36,12 +36,12 @@ ALLOWED_ORIGINS = [
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.db = Database(default_db_path())
-    logger.info("CodeGuard AI ready (db=%s)", app.state.db.path)
+    logger.info("Aegis ready (db=%s)", app.state.db.path)
     yield
 
 
 app = FastAPI(
-    title="CodeGuard AI",
+    title="Aegis",
     version="0.1.0",
     description=(
         "Local-first, hybrid, explainable Python security intelligence. Deterministic scanners are the only "
@@ -85,7 +85,7 @@ app.include_router(sync_router)
 @app.get("/")
 def index() -> dict:
     return {
-        "name": "CodeGuard AI",
+        "name": "Aegis",
         "docs": "/docs",
         "health": "/api/health",
         "ui": "/app" if FRONTEND_DIST.exists() else "run `npm run dev` in frontend/",

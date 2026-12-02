@@ -437,7 +437,7 @@ def generate_patch(
 ) -> GeneratedPatch | None:
     """Produce a deterministic patch for a supported rule, else ``None``.
 
-    ``None`` is a first-class answer: CodeGuard does not invent fixes. The caller
+    ``None`` is a first-class answer: Aegis does not invent fixes. The caller
     turns it into an explanatory 409 rather than a bogus diff.
     """
     strategy = RULES_WITH_PATCH.get(rule_id)

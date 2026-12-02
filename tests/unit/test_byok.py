@@ -20,9 +20,9 @@ SECRET = "sk_live_9f8a7b6c5d4e3f2a1b0c"
 
 @pytest.fixture(autouse=True)
 def isolated_vault(tmp_path: Path, monkeypatch) -> Path:
-    """Never touch the developer's real keychain or ~/.codeguard during tests."""
+    """Never touch the developer's real keychain or ~/.aegis during tests."""
     path = tmp_path / "vault.json"
-    monkeypatch.setenv("CODEGUARD_VAULT_PATH", str(path))
+    monkeypatch.setenv("AEGIS_VAULT_PATH", str(path))
     return path
 
 

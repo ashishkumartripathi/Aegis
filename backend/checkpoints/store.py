@@ -1,7 +1,7 @@
 """Vibe-checkpoints: cheap local snapshots before an agent edits a workspace.
 
 A checkpoint is a gzipped tar of every tracked source file plus a manifest, stored
-under ``<workspace>/.codeguard/checkpoints/<id>/``. Metadata lives in SQLite so
+under ``<workspace>/.aegis/checkpoints/<id>/``. Metadata lives in SQLite so
 listing is instant; the bytes never enter the database.
 
 Restore is deliberately conservative: files in the snapshot are written back,
@@ -29,7 +29,7 @@ from backend.ingestion.discovery import (
 from backend.schemas.contracts import GuardianEvent
 from backend.storage.database import Database
 
-CHECKPOINT_DIRNAME = ".codeguard"
+CHECKPOINT_DIRNAME = ".aegis"
 SNAPSHOT_NAME = "snapshot.tar.gz"
 MAX_FILE_BYTES = 4 * 1024 * 1024
 SKIP_DIRS = frozenset(EXCLUDED_DIR_NAMES) | {CHECKPOINT_DIRNAME}
@@ -148,7 +148,7 @@ def restore_checkpoint(db: Database, workspace: str | Path, checkpoint_id: str) 
     manifest = {item["path"] for item in record.get("manifest", [])}
     restored = 0
 
-    with tempfile.TemporaryDirectory(prefix="codeguard-restore-") as staging:
+    with tempfile.TemporaryDirectory(prefix="aegis-restore-") as staging:
         with tarfile.open(archive, "r:gz") as tar:
             try:
                 # `filter` is the hardened extraction mode (Python 3.12+); the
@@ -182,7 +182,7 @@ def restore_checkpoint(db: Database, workspace: str | Path, checkpoint_id: str) 
         GuardianEvent(
             event_id=f"cp-restore-{uuid.uuid4().hex[:12]}",
             session_id=None,
-            agent="codeguard",
+            agent="aegis",
             hook="post_tool",
             tool_name="restore_vibe_checkpoint",
             target_file=str(root),

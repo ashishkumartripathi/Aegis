@@ -1,4 +1,4 @@
-"""Deliberately vulnerable helpers (CodeGuard AI fixture)."""
+"""Deliberately vulnerable helpers (Aegis fixture)."""
 
 import os
 import pickle

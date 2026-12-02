@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/mobile-schema.json",
   "identifier": "mobile",
-  "description": "iOS/Android companion: webview, dialogs, notifications and the codeguard:// deep link. No shell, no sidecar.",
+  "description": "iOS/Android companion: webview, dialogs, notifications and the aegis:// deep link. No shell, no sidecar.",
   "platforms": ["android", "iOS"],
   "windows": ["main"],
   "permissions": [

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * A `codeguard://pair?...` link, however it reached the app.
+ * A `aegis://pair?...` link, however it reached the app.
  *
  * Two delivery paths matter:
  *
@@ -17,9 +17,9 @@ export interface PairingLink {
   raw: string;
 }
 
-/** `codeguard://pair?code=482913&host=127.0.0.1:8000&v=1` */
+/** `aegis://pair?code=482913&host=127.0.0.1:8000&v=1` */
 export function parsePairingUrl(raw: string): PairingLink | null {
-  if (!raw.toLowerCase().startsWith("codeguard:")) return null;
+  if (!raw.toLowerCase().startsWith("aegis:")) return null;
   try {
     const url = new URL(raw);
     const code = url.searchParams.get("code")?.trim() ?? "";
@@ -59,11 +59,11 @@ export function usePairingLink(): PairingLink | null {
       try {
         const plugin = (await import("@tauri-apps/plugin-deep-link")) as unknown as DeepLinkModule;
         const pending = await plugin.getCurrent();
-        const cold = pending?.find((url) => url.startsWith("codeguard:"));
+        const cold = pending?.find((url) => url.startsWith("aegis:"));
         if (cold && !cancelled) setLink(parsePairingUrl(cold));
 
         const unlisten = await plugin.onOpenUrl((urls) => {
-          const warm = urls.find((url) => url.startsWith("codeguard:"));
+          const warm = urls.find((url) => url.startsWith("aegis:"));
           if (warm) setLink(parsePairingUrl(warm));
         });
         if (cancelled) unlisten();

@@ -1,4 +1,4 @@
-"""Real, minimal data-access module (CodeGuard Verify fixture).
+"""Real, minimal data-access module (Aegis Verify fixture).
 
 This file defines what actually exists. Anything imported from `database` in the
 rest of the fixture must be one of these names - the Verify engine builds its

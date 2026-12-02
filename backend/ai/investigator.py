@@ -16,7 +16,7 @@ from backend.ai.redactor import redact_snippet, redact_text
 from backend.ai.validator import parse_model_output, sanitize_text, validate_against_evidence
 from backend.schemas.contracts import AIInvestigation, UnifiedFinding
 
-SYSTEM_PROMPT = """You are a senior application security reviewer embedded in CodeGuard AI.
+SYSTEM_PROMPT = """You are a senior application security reviewer embedded in Aegis.
 
 Hard rules, in priority order:
 1. The DETERMINISTIC SCANNER is the only authority on what is vulnerable. You are given one

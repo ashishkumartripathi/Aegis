@@ -1,6 +1,6 @@
-# CodeGuard AI — coding-agent integrations
+# Aegis — coding-agent integrations
 
-CodeGuard can sit next to an external coding agent (Google Antigravity, Claude
+Aegis can sit next to an external coding agent (Google Antigravity, Claude
 Code, Codex) and inspect what it is about to do **before** it does it. Detection
 stays deterministic: the hook shells out to the same Rust-free Python engine the
 scanner uses, with no network access and no LLM in the loop.
@@ -8,18 +8,18 @@ scanner uses, with no network access and no LLM in the loop.
 ## How a hook is wired
 
 ```
-coding agent  ──tool call JSON──▶  codeguard hook pre-tool  ──verdict JSON──▶  agent
+coding agent  ──tool call JSON──▶  aegis hook pre-tool  ──verdict JSON──▶  agent
                                         │
                                         └─ GuardianEngine (regex + entropy + path jail, <100 ms)
 
-coding agent  ──tool call JSON──▶  codeguard hook post-tool ──findings──────▶  agent
+coding agent  ──tool call JSON──▶  aegis hook post-tool ──findings──────▶  agent
                                         │
                                         └─ Protect (AST rules, secrets) + Verify (symbol index) → SQLite
 ```
 
 Both hooks read **one JSON object on stdin** and print **one JSON object on
 stdout**. Exit code `2` means "block"; anything else means the call may proceed.
-The guarded repository is `--root` (default: `$CODEGUARD_ROOT`, then the current
+The guarded repository is `--root` (default: `$AEGIS_ROOT`, then the current
 directory).
 
 ## Payload shape
@@ -74,8 +74,8 @@ findings so the agent can fix them immediately.
 ## Install
 
 ```bash
-pip install -e .                 # provides the `codeguard` console script
-export CODEGUARD_ROOT=/path/to/repo   # optional default root
+pip install -e .                 # provides the `aegis` console script
+export AEGIS_ROOT=/path/to/repo   # optional default root
 ```
 
 **Claude Code** — copy [`claude-code/settings.json`](claude-code/settings.json)
@@ -87,19 +87,19 @@ into the workspace hooks location Antigravity reads for the project.
 **Codex / other agents** — call the CLI directly from your hook runner:
 
 ```bash
-echo "$TOOL_JSON" | codeguard hook pre-tool --agent codex --root .
+echo "$TOOL_JSON" | aegis hook pre-tool --agent codex --root .
 ```
 
 ## Verify the wiring by hand
 
 ```bash
 echo '{"tool_name":"run_command","tool_input":{"CommandLine":"rm -rf /"}}' \
-  | codeguard hook pre-tool --agent antigravity --root .
-# {"hookSpecificOutput": {"permissionDecision": "deny", ...}, "codeguard": {...}}
+  | aegis hook pre-tool --agent antigravity --root .
+# {"hookSpecificOutput": {"permissionDecision": "deny", ...}, "aegis": {...}}
 echo "exit=$?"   # 2
 
 echo '{"tool_name":"write_to_file","tool_input":{"TargetFile":"notes.md","CodeContent":"hi"}}' \
-  | codeguard hook pre-tool --agent claude-code --root .
+  | aegis hook pre-tool --agent claude-code --root .
 echo "exit=$?"   # 0
 ```
 

@@ -13,10 +13,10 @@ env/
 htmlcov/
 
 # App runtime artifacts
-codeguard.db
-codeguard.db-wal
-codeguard.db-shm
-*.codeguard.bak
+aegis.db
+aegis.db-wal
+aegis.db-shm
+*.aegis.bak
 reports/
 
 # Local UI screenshots (not part of the build)
@@ -40,3 +40,8 @@ website/public/downloads/*.exe
 
 # PyInstaller work + spec directories for the engine sidecar (desktop/build_sidecar.py)
 build/pyinstaller*/
+
+# Local runtime database: it accumulates scan evidence and must never be committed
+codeguard.db
+*.db-journal
+*.db-wal

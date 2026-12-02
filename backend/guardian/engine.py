@@ -186,11 +186,11 @@ def _dangerous_shell(text: str) -> str | None:
 
 
 class GuardianEngine:
-    """Evaluate coding-agent tool calls against CodeGuard's deterministic rules."""
+    """Evaluate coding-agent tool calls against Aegis's deterministic rules."""
 
     def __init__(self, root: Path | str | None = None, db=None) -> None:
         if root is None:
-            root = os.environ.get("CODEGUARD_ROOT") or Path.cwd()
+            root = os.environ.get("AEGIS_ROOT") or Path.cwd()
         self.root = Path(root).expanduser()
         self.db = db
         self._index: SymbolIndex | None = None
@@ -461,7 +461,7 @@ def claude_code_output(response: GuardianHookResponse) -> dict:
     """Claude Code / Antigravity compatible hook payload.
 
     ``permissionDecision`` maps onto the platform vocabulary so an unmodified
-    agent honours the verdict without reading CodeGuard's own fields.
+    agent honours the verdict without reading Aegis's own fields.
     """
     decision = response.decision
     mapping = {"allow": "allow", "warn": "allow", "require_approval": "ask", "block": "deny"}
@@ -471,7 +471,7 @@ def claude_code_output(response: GuardianHookResponse) -> dict:
             "permissionDecision": mapping[decision.decision],
             "permissionDecisionReason": decision.reason,
         },
-        "codeguard": {
+        "aegis": {
             "decision": decision.decision,
             "risk_level": decision.risk_level,
             "reason": decision.reason,

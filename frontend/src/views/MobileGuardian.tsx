@@ -70,7 +70,7 @@ export default function MobileGuardian({ onOpenDevices }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [resolved, setResolved] = useState<Record<string, "approved" | "blocked">>({});
 
-  // A `codeguard://pair?...` link (scanned QR, or ?code= on a redirect) pre-fills
+  // A `aegis://pair?...` link (scanned QR, or ?code= on a redirect) pre-fills
   // the form below; the user still taps Connect so a stray link cannot pair silently.
   const link = usePairingLink();
   const [code, setCode] = useState("");
@@ -155,7 +155,7 @@ export default function MobileGuardian({ onOpenDevices }: Props) {
             </div>
             <div>
               <p className="font-display text-sm font-bold leading-tight tracking-[-0.02em] text-heading">
-                CodeGuard<span className="text-flame"> AI</span>
+                Aegis<span className="text-flame"> AI</span>
               </p>
               <p className="flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
                 <Smartphone className="h-3 w-3" /> remote companion

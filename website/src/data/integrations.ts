@@ -21,10 +21,10 @@ export const mcpTabs: McpTab[] = [
     language: "json",
     code: `{
   "mcpServers": {
-    "codeguard": {
-      "command": "codeguard",
+    "aegis": {
+      "command": "aegis",
       "args": ["mcp"],
-      "env": { "CODEGUARD_ROOT": "\${workspaceFolder}" }
+      "env": { "AEGIS_ROOT": "\${workspaceFolder}" }
     }
   }
 }`,
@@ -36,10 +36,10 @@ export const mcpTabs: McpTab[] = [
     kicker: "Anthropic Claude Code",
     filename: "terminal",
     language: "bash",
-    code: `claude mcp add codeguard -- codeguard mcp
+    code: `claude mcp add aegis -- aegis mcp
 
 # optional: wire the runtime guardrail hooks
-codeguard hook install --agent claude-code`,
+aegis hook install --agent claude-code`,
     hint: "Two commands: the MCP server for tools, the hooks for pre-write interception.",
   },
   {
@@ -48,12 +48,12 @@ codeguard hook install --agent claude-code`,
     kicker: "OpenAI Codex",
     filename: "~/.codex/config.toml",
     language: "bash",
-    code: `[mcp_servers.codeguard]
-command = "codeguard"
+    code: `[mcp_servers.aegis]
+command = "aegis"
 args = ["mcp"]
 
 [hooks.pre_tool]
-command = "codeguard hook pre-tool --agent codex"`,
+command = "aegis hook pre-tool --agent codex"`,
     hint: "Codex reads the same guardrail binary, so verdicts stay identical.",
   },
   {
@@ -64,8 +64,8 @@ command = "codeguard hook pre-tool --agent codex"`,
     language: "json",
     code: `{
   "mcpServers": {
-    "codeguard": {
-      "command": "codeguard",
+    "aegis": {
+      "command": "aegis",
       "args": ["mcp"]
     }
   }
@@ -78,18 +78,18 @@ command = "codeguard hook pre-tool --agent codex"`,
     kicker: "Standalone",
     filename: "terminal",
     language: "bash",
-    code: `codeguard init          # index the repo, write policy
-codeguard scan .        # protect + verify, full report
-codeguard checkpoint    # snapshot before a multi-file agent run
-codeguard mcp           # speak MCP over stdio`,
+    code: `aegis init          # index the repo, write policy
+aegis scan .        # protect + verify, full report
+aegis checkpoint    # snapshot before a multi-file agent run
+aegis mcp           # speak MCP over stdio`,
     hint: "Everything the app does, available as a scriptable pipe.",
   },
 ];
 
 export const cliInstall = {
-  winget: "winget install CodeGuard.CLI",
-  brew: "brew install codeguard-ai/tap/codeguard",
-  pipx: "pipx install codeguard-ai",
+  winget: "winget install Aegis.CLI",
+  brew: "brew install aegis/tap/aegis",
+  pipx: "pipx install aegis",
 };
 
 /* ------------------------------------------------------------------ downloads */
@@ -116,7 +116,7 @@ export interface Installer {
  * version bump is a single edit.
  */
 export const RELEASE_BASE =
-  "https://github.com/ashishkumartripathi/CodeGuard-AI/releases/download/v1.0.0";
+  "https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.0";
 
 /** Where a download card should point: store page, release asset, or local file. */
 export function installerHref(item: Installer): string {
@@ -129,7 +129,7 @@ export const release = {
   date: "November 2026",
   /** Multi-platform manifest attached to the same release. */
   checksumsUrl: `${RELEASE_BASE}/SHA256SUMS`,
-  releaseUrl: "https://github.com/ashishkumartripathi/CodeGuard-AI/releases/tag/v1.0.0",
+  releaseUrl: "https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.0",
 };
 
 export const installers: Installer[] = [
@@ -139,8 +139,8 @@ export const installers: Installer[] = [
     arch: "10 / 11 · x64 & ARM64",
     formats: [".exe", ".msi"],
     size: "41 MB",
-    filename: "CodeGuard-1.0.0-win-x64.exe",
-    url: `${RELEASE_BASE}/CodeGuard-1.0.0-win-x64.exe`,
+    filename: "Aegis-1.0.0-win-x64.exe",
+    url: `${RELEASE_BASE}/Aegis-1.0.0-win-x64.exe`,
     cta: "Download for Windows",
     features: ["System Tray Guardian", "Offline folder audits", "Native keychain vault"],
   },
@@ -150,8 +150,8 @@ export const installers: Installer[] = [
     arch: "Apple Silicon · Intel build attached",
     formats: [".dmg"],
     size: "52 MB",
-    filename: "CodeGuard-1.0.0-aarch64.dmg",
-    url: `${RELEASE_BASE}/CodeGuard-1.0.0-aarch64.dmg`,
+    filename: "Aegis-1.0.0-aarch64.dmg",
+    url: `${RELEASE_BASE}/Aegis-1.0.0-aarch64.dmg`,
     cta: "Download for macOS",
     features: ["Native arm64 + x64 dmg", "Keychain integration", "Menu bar guardian"],
   },
@@ -161,8 +161,8 @@ export const installers: Installer[] = [
     arch: "Ubuntu · Debian · Fedora · Arch",
     formats: [".AppImage", ".deb"],
     size: "47 MB",
-    filename: "CodeGuard-1.0.0-x86_64.AppImage",
-    url: `${RELEASE_BASE}/CodeGuard-1.0.0-x86_64.AppImage`,
+    filename: "Aegis-1.0.0-x86_64.AppImage",
+    url: `${RELEASE_BASE}/Aegis-1.0.0-x86_64.AppImage`,
     cta: "Download for Linux",
     features: ["AppImage + .deb", "systemd socket", "Headless MCP server"],
   },
@@ -172,7 +172,7 @@ export const installers: Installer[] = [
     arch: "iPhone & iPad · 17+",
     formats: ["App Store"],
     size: "24 MB",
-    filename: "CodeGuard iOS",
+    filename: "Aegis iOS",
     cta: "Open App Store",
     features: ["Remote approval gate", "Live diff review", "Cross-device sync"],
   },
@@ -182,7 +182,7 @@ export const installers: Installer[] = [
     arch: "Google Play · 12+",
     formats: ["Google Play", ".apk"],
     size: "26 MB",
-    filename: "CodeGuard-1.0.0-android.apk",
+    filename: "Aegis-1.0.0-android.apk",
     cta: "Open Google Play",
     features: ["Approval gate on the go", "Push alerts for blocks", "Sync with desktop"],
   },
@@ -222,7 +222,7 @@ export const appTabs: AppTab[] = [
     label: "GitHub",
     title: "Repository auditor",
     blurb:
-      "Paste a repository URL and CodeGuard clones it, maps the architecture to AGENTS.md, verifies every import and returns a full report.",
+      "Paste a repository URL and Aegis clones it, maps the architecture to AGENTS.md, verifies every import and returns a full report.",
     points: ["Public or private repos", "Architecture map generated", "Quality and security report"],
   },
 ];
@@ -360,10 +360,10 @@ export const vibeCards = [
  * about a binary someone is about to run.
  */
 export const checksums: Record<string, string> = {
-  "CodeGuard-1.0.0-win-x64.exe": "85a7b31a8257fd060076094e88e8b5657baab430e89158f0226c104ada6695cf",
-  "CodeGuard-1.0.0-win-x64.msi": "b10c021a4b7bd694ebda1000b9e57ec23abd935785642ed5752f5363ab702ffb",
-  "CodeGuard-1.0.0-aarch64.dmg": "b425c7b0cff11e574ebaa31d83b7a60c4a69a8ab519a4cabf61866b1fa0df45f",
-  "CodeGuard-1.0.0-x64.dmg": "291917bce428d130c9b03f9e0347adbfdd02adc8399fb18faace4431d1c4c07b",
-  "CodeGuard-1.0.0-x86_64.AppImage": "4a8409fca98f8cb231a664d88675c010a108b020816afdb528d8f8aa2218f975",
-  "CodeGuard-1.0.0-amd64.deb": "6d7552c1309a9778a197b3719a8061add7593f0bf1473c208a3bf5ef1bdea3e3",
+  "Aegis-1.0.0-win-x64.exe": "85a7b31a8257fd060076094e88e8b5657baab430e89158f0226c104ada6695cf",
+  "Aegis-1.0.0-win-x64.msi": "b10c021a4b7bd694ebda1000b9e57ec23abd935785642ed5752f5363ab702ffb",
+  "Aegis-1.0.0-aarch64.dmg": "b425c7b0cff11e574ebaa31d83b7a60c4a69a8ab519a4cabf61866b1fa0df45f",
+  "Aegis-1.0.0-x64.dmg": "291917bce428d130c9b03f9e0347adbfdd02adc8399fb18faace4431d1c4c07b",
+  "Aegis-1.0.0-x86_64.AppImage": "4a8409fca98f8cb231a664d88675c010a108b020816afdb528d8f8aa2218f975",
+  "Aegis-1.0.0-amd64.deb": "6d7552c1309a9778a197b3719a8061add7593f0bf1473c208a3bf5ef1bdea3e3",
 };

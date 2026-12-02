@@ -30,8 +30,8 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 #: Binds derived keys to this protocol version, so a future format change cannot
 #: silently reuse keys derived under the old one.
-KDF_INFO = b"codeguard-sync-v1"
-KDF_SALT = b"codeguard-sync-salt-v1"
+KDF_INFO = b"aegis-sync-v1"
+KDF_SALT = b"aegis-sync-salt-v1"
 
 
 class SyncCryptoError(RuntimeError):

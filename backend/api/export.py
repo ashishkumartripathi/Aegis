@@ -87,7 +87,7 @@ def render_html(report: ScanReport) -> str:
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>CodeGuard AI report - {html.escape(report.scan_id[:8])}</title>
+<title>Aegis report - {html.escape(report.scan_id[:8])}</title>
 <style>
   :root {{ color-scheme: light; }}
   * {{ box-sizing: border-box; }}
@@ -173,7 +173,7 @@ def render_html(report: ScanReport) -> str:
 </style>
 </head>
 <body>
-  <h1><span class="mark"></span>CodeGuard AI security report</h1>
+  <h1><span class="mark"></span>Aegis security report</h1>
   <p class="muted">
     target <strong>{html.escape(report.target_path)}</strong> &middot; scan {html.escape(report.scan_id)} &middot;
     status {html.escape(report.status)} &middot; generated {generated}

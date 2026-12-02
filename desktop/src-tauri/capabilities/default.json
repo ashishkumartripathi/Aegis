@@ -14,7 +14,7 @@
     "notification:default",
     {
       "identifier": "shell:allow-execute",
-      "allow": [{ "name": "binaries/codeguard-engine", "sidecar": true, "args": true }]
+      "allow": [{ "name": "binaries/aegis-engine", "sidecar": true, "args": true }]
     }
   ]
 }

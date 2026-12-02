@@ -1,4 +1,4 @@
-"""Intentionally vulnerable Flask app used as CodeGuard AI ground truth.
+"""Intentionally vulnerable Flask app used as Aegis ground truth.
 
 DO NOT deploy this. Every weakness here is deliberate and labelled in
 GROUND_TRUTH.md so precision and recall can be measured.

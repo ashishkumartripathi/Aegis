@@ -260,7 +260,7 @@ def validate_patch(
 
     # 4. Isolated workspace ---------------------------------------------
     tests_ok: bool | None = None
-    with tempfile.TemporaryDirectory(prefix="codeguard-sandbox-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="aegis-sandbox-") as tmp:
         workspace = Path(tmp)
         project = workspace / "project"
         try:

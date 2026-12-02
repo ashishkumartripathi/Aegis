@@ -1,4 +1,4 @@
-﻿name: CodeGuard AI CI
+﻿name: Aegis CI
 
 on:
   push:
@@ -65,7 +65,7 @@ jobs:
             done
           fi
 
-      - name: Run CodeGuard self-scan (excluding intentional vulnerable fixtures)
+      - name: Run Aegis self-scan (excluding intentional vulnerable fixtures)
         run: |
-          codeguard scan backend --fail-on critical
-          codeguard verify backend
+          aegis scan backend --fail-on critical
+          aegis verify backend

@@ -1,4 +1,4 @@
-"""CodeGuard AI command line interface (Typer + Rich)."""
+"""Aegis command line interface (Typer + Rich)."""
 
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from backend.storage.database import Database, default_db_path
 
 app = typer.Typer(
     add_completion=False,
-    help="CodeGuard AI - local-first, explainable Python security intelligence.",
+    help="Aegis - local-first, explainable Python security intelligence.",
     no_args_is_help=True,
 )
 console = Console()
@@ -58,7 +58,7 @@ def _render_table(report: ScanReport) -> None:
     summary.add_row("Files / LOC", f"{metrics.files_scanned} / {metrics.lines_scanned}")
     summary.add_row("AI requests", str(metrics.ai_requests_made))
     summary.add_row("Scanners", ", ".join(metrics.scanners_used) or "none")
-    console.print(Panel(summary, title="CodeGuard AI scan", border_style="cyan"))
+    console.print(Panel(summary, title="Aegis scan", border_style="cyan"))
 
     verdict = Text()
     for severity in (Severity.CRITICAL, Severity.HIGH, Severity.MEDIUM, Severity.LOW, Severity.INFO):
@@ -155,7 +155,7 @@ def history(limit: int = typer.Option(20, "--limit", "-n", help="How many scans 
     db = _get_db()
     rows = db.list_scans(limit=limit)
     if not rows:
-        console.print("[yellow]No scans yet. Run `codeguard scan <path>`.[/yellow]")
+        console.print("[yellow]No scans yet. Run `aegis scan <path>`.[/yellow]")
         return
 
     table = Table(show_header=True, header_style="bold", expand=True)
@@ -200,7 +200,7 @@ def report(
         raise typer.Exit(code=2)
 
     content = render_html(report_obj) if output_format == "html" else render_json(report_obj)
-    destination = output or Path(f"codeguard-{report_obj.scan_id[:8]}.{output_format}")
+    destination = output or Path(f"aegis-{report_obj.scan_id[:8]}.{output_format}")
     destination.write_text(content, encoding="utf-8")
     console.print(f"wrote [bold]{destination}[/bold] ({len(report_obj.findings)} findings)")
 
@@ -213,7 +213,7 @@ def serve(
     parent_pid: Optional[int] = typer.Option(
         None,
         "--parent-pid",
-        envvar="CODEGUARD_PARENT_PID",
+        envvar="AEGIS_PARENT_PID",
         help="Exit as soon as this process disappears (used by the desktop sidecar).",
     ),
 ) -> None:
@@ -226,7 +226,7 @@ def serve(
     if watched is not None:
         console.print(f"Parent watchdog armed for [bold]pid {watched}[/bold]")
 
-    console.print(f"CodeGuard AI API on [bold]http://{host}:{port}[/bold] (db={default_db_path()})")
+    console.print(f"Aegis API on [bold]http://{host}:{port}[/bold] (db={default_db_path()})")
     uvicorn.run("backend.api.main:app", host=host, port=port, reload=reload, log_level="info")
 
 
@@ -264,7 +264,7 @@ def verify(
     summary.add_row("Files verified", str(report.files_verified))
     summary.add_row("Duration", f"{report.duration_ms:.1f} ms")
     summary.add_row("Findings", str(len(report.findings)))
-    console.print(Panel(summary, title="CodeGuard Verify", border_style="cyan"))
+    console.print(Panel(summary, title="Aegis Verify", border_style="cyan"))
 
     if not report.findings:
         console.print("[green]Every import resolves to real code.[/green]")
@@ -309,10 +309,10 @@ def hook(
         payload = json.loads(raw) if raw.strip() else {}
     except json.JSONDecodeError as exc:
         # Fail closed: an unparseable hook payload must not be silently allowed.
-        print(json.dumps({"codeguard": {"decision": "block", "reason": f"invalid hook JSON: {exc}"}}))
+        print(json.dumps({"aegis": {"decision": "block", "reason": f"invalid hook JSON: {exc}"}}))
         raise typer.Exit(code=2) from exc
     if not isinstance(payload, dict):
-        print(json.dumps({"codeguard": {"decision": "block", "reason": "hook payload must be an object"}}))
+        print(json.dumps({"aegis": {"decision": "block", "reason": "hook payload must be an object"}}))
         raise typer.Exit(code=2)
 
     tool_name = str(payload.get("tool_name") or payload.get("toolName") or "")
@@ -339,18 +339,18 @@ def hook(
 def init(
     path: Path = typer.Argument(Path('.'), help='Workspace directory to initialize.'),
     agent: str = typer.Option('all', '--agent', help='all | codex | claude-code | antigravity'),
-    force: bool = typer.Option(False, '--force', help='Overwrite existing .codeguard.yaml policy.'),
+    force: bool = typer.Option(False, '--force', help='Overwrite existing .aegis.yaml policy.'),
 ) -> None:
-    '''Initialize team guardrail policy (.codeguard.yaml) and coding-agent hooks.'''
+    '''Initialize team guardrail policy (.aegis.yaml) and coding-agent hooks.'''
     target = path.resolve()
     target.mkdir(parents=True, exist_ok=True)
-    policy_file = target / '.codeguard.yaml'
+    policy_file = target / '.aegis.yaml'
 
     if policy_file.exists() and not force:
         console.print(f'[yellow]Policy already exists:[/yellow] {policy_file} (use --force to overwrite)')
     else:
         policy_template = (
-            '# CodeGuard AI - Team Governance & Guardrail Policy\n'
+            '# Aegis - Team Governance & Guardrail Policy\n'
             'version: 1\n'
             f'project:\n  name: {target.name}\n  mode: enforce\n\n'
             'guardrails:\n'
@@ -367,18 +367,18 @@ def init(
         console.print(f'[green]Created team policy:[/green] {policy_file}')
 
     agents = ['codex', 'claude-code', 'antigravity'] if agent == 'all' else [agent]
-    table = Table(title='CodeGuard Agent Guardrails Ready', show_header=True, header_style='bold cyan')
+    table = Table(title='Aegis Agent Guardrails Ready', show_header=True, header_style='bold cyan')
     table.add_column('Agent')
     table.add_column('PreToolUse Hook')
     table.add_column('PostToolUse Hook')
     for ag in agents:
         table.add_row(
             ag,
-            f'codeguard hook pre-tool --agent {ag}',
-            f'codeguard hook post-tool --agent {ag}',
+            f'aegis hook pre-tool --agent {ag}',
+            f'aegis hook post-tool --agent {ag}',
         )
     console.print(table)
-    console.print('[dim]Next: run codeguard scan . or codeguard serve to open the Guardian Console.[/dim]')
+    console.print('[dim]Next: run aegis scan . or aegis serve to open the Guardian Console.[/dim]')
 
 
 # ---------------------------------------------------------------------------
@@ -389,7 +389,7 @@ def audit_github(
     repo_url: str = typer.Argument(..., help="https://github.com/<owner>/<repo>"),
     branch: str = typer.Option("main", "--branch", "-b", help="Branch to clone."),
     github_token: str = typer.Option(
-        None, "--github-token", envvar="CODEGUARD_GITHUB_TOKEN", help="Token for private repositories."
+        None, "--github-token", envvar="AEGIS_GITHUB_TOKEN", help="Token for private repositories."
     ),
     generate_agents_md: bool = typer.Option(
         True, "--agents-md/--no-agents-md", help="Write an AGENTS.md architecture map."
@@ -465,7 +465,7 @@ def checkpoint_create(
     table.add_row("files", str(record["file_count"]))
     table.add_row("bytes", f"{record['total_bytes']:,}")
     console.print(table)
-    console.print(f"[dim]Restore with:[/dim] codeguard checkpoint restore {record['checkpoint_id']}")
+    console.print(f"[dim]Restore with:[/dim] aegis checkpoint restore {record['checkpoint_id']}")
 
 
 @checkpoint_app.command("list")
@@ -478,7 +478,7 @@ def checkpoint_list(
 
     records = list_checkpoints(_get_db(), workspace)[:limit]
     if not records:
-        console.print("[yellow]No checkpoints yet.[/yellow] Run: codeguard checkpoint create --label \"before edit\"")
+        console.print("[yellow]No checkpoints yet.[/yellow] Run: aegis checkpoint create --label \"before edit\"")
         return
 
     table = Table(title="Checkpoints", header_style="bold cyan")
@@ -530,7 +530,7 @@ def mcp(
     transport: str = typer.Option("stdio", "--transport", help="stdio | sse | streamable-http"),
 ) -> None:
     """Run the Model Context Protocol server (stdio by default)."""
-    from backend.codeguard.mcp_server import main as mcp_main
+    from backend.aegis.mcp_server import main as mcp_main
 
     try:
         mcp_main(["--transport", transport])
@@ -589,7 +589,7 @@ def sync_now_cmd() -> None:
     if result["offline"]:
         console.print(
             f"[yellow]Offline[/yellow] - {result['queued']} change(s) queued locally. "
-            "Set CODEGUARD_OFFLINE_ONLY=false to flush."
+            "Set AEGIS_OFFLINE_ONLY=false to flush."
         )
         return
     console.print(f"[green]Synced[/green] {result['sent']} change(s) · cursor {result['cursor']}")

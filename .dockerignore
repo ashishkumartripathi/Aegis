@@ -1,6 +1,6 @@
 ﻿.venv
 .git
-.codeguard
+.aegis
 __pycache__
 *.pyc
 .pytest_cache

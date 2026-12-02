@@ -1,7 +1,7 @@
-"""Frozen entry point for the CodeGuard engine sidecar.
+"""Frozen entry point for the Aegis engine sidecar.
 
 Tauri launches this binary as
-``codeguard-engine serve --host 127.0.0.1 --port 8000 --parent-pid <tauri-pid>``.
+``aegis-engine serve --host 127.0.0.1 --port 8000 --parent-pid <tauri-pid>``.
 The same executable keeps the whole CLI surface (``scan``, ``checkpoint``,
 ``audit-github``, ``mcp``, ``health``) so the desktop app and a terminal use one
 engine.
@@ -10,7 +10,7 @@ Two jobs happen here before Typer sees argv:
 
 1. pin the frozen runtime's working paths so the sidecar behaves like the source
    checkout (database beside the executable, never in the caller's cwd);
-2. arm the parent-PID watchdog from ``CODEGUARD_PARENT_PID``.
+2. arm the parent-PID watchdog from ``AEGIS_PARENT_PID``.
 
 ``serve`` also declares ``--parent-pid`` itself, so the command-line form works.
 :func:`start_parent_watchdog` is idempotent, which means arming it here from the
@@ -29,11 +29,11 @@ def _prepare_frozen_runtime() -> None:
     if not getattr(sys, "frozen", False):
         return
     bundle_dir = os.path.dirname(sys.executable)
-    os.environ.setdefault("CODEGUARD_FROZEN", "1")
+    os.environ.setdefault("AEGIS_FROZEN", "1")
     # The sidecar is spawned by Tauri with an arbitrary cwd; pin the default
     # database beside the executable so state survives restarts.
-    if "CODEGUARD_DB" not in os.environ:
-        os.environ["CODEGUARD_DB"] = os.path.join(bundle_dir, "codeguard.db")
+    if "AEGIS_DB" not in os.environ:
+        os.environ["AEGIS_DB"] = os.path.join(bundle_dir, "aegis.db")
 
 
 def _arm_parent_watchdog() -> None:

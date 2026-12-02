@@ -85,7 +85,7 @@ export default function AppShowcase() {
                 <span className="h-2.5 w-2.5 rounded-full bg-lime/60" />
               </span>
               <p className="truncate font-mono text-[11px] text-ash">
-                CodeGuard AI — {tab === "github" ? repoAudit.url : localScan.folder}
+                Aegis — {tab === "github" ? repoAudit.url : localScan.folder}
               </p>
               <span className="ml-auto rounded border border-hair px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-ash">
                 local
@@ -283,7 +283,7 @@ function LocalPanel() {
 
       <p className="mt-2.5 flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.1em] text-ash">
         <CheckCircle2 className="h-3 w-3 text-lime" />
-        report written to .codeguard/report.html
+        report written to .aegis/report.html
       </p>
     </div>
   );

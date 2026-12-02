@@ -1,15 +1,15 @@
 name: Release desktop
 
-# Cross-platform release pipeline for the CodeGuard AI desktop app.
+# Cross-platform release pipeline for the Aegis desktop app.
 #
 # Two contracts this file has to keep:
 #
-# 1. Tauri resolves `bundle.externalBin: binaries/codeguard-engine` to
-#    `binaries/codeguard-engine-<target-triple>[.exe]`, so the sidecar is frozen
+# 1. Tauri resolves `bundle.externalBin: binaries/aegis-engine` to
+#    `binaries/aegis-engine-<target-triple>[.exe]`, so the sidecar is frozen
 #    per matrix entry on its own runner (PyInstaller cannot cross-compile).
 # 2. The download links on the marketing site point at fixed release asset names
-#    (CodeGuard-<version>-win-x64.exe, -aarch64.dmg, -x86_64.AppImage, SHA256SUMS).
-#    Tauri's own bundle names are "CodeGuard AI_1.0.0_x64-setup.exe" and friends,
+#    (Aegis-<version>-win-x64.exe, -aarch64.dmg, -x86_64.AppImage, SHA256SUMS).
+#    Tauri's own bundle names are "Aegis_1.0.0_x64-setup.exe" and friends,
 #    so every job stages its bundles under the canonical name before uploading.
 #    Without that staging step the site would advertise URLs that 404.
 #
@@ -60,7 +60,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --draft \
               --target "$GITHUB_SHA" \
-              --title "CodeGuard AI ${RELEASE_TAG#v}" \
+              --title "Aegis ${RELEASE_TAG#v}" \
               --notes-file .github/release-notes.md
           fi
 
@@ -76,23 +76,23 @@ jobs:
           - os: windows-latest
             triple: x86_64-pc-windows-msvc
             bundles: nsis,msi
-            artifact: codeguard-windows-x64
+            artifact: aegis-windows-x64
             label: Windows x64 (NSIS + MSI)
           - os: ubuntu-22.04
             triple: x86_64-unknown-linux-gnu
             bundles: appimage,deb
-            artifact: codeguard-linux-x64
+            artifact: aegis-linux-x64
             label: Linux x64 (AppImage + deb)
           - os: macos-15
             triple: aarch64-apple-darwin
             bundles: dmg
-            artifact: codeguard-macos-arm64
+            artifact: aegis-macos-arm64
             label: macOS arm64 (dmg)
           # macos-latest is arm64; the last hosted Intel image is macos-15-intel.
           - os: macos-15-intel
             triple: x86_64-apple-darwin
             bundles: dmg
-            artifact: codeguard-macos-x64
+            artifact: aegis-macos-x64
             label: macOS x64 (dmg)
 
     steps:
@@ -194,14 +194,14 @@ jobs:
             fi
           }
 
-          for f in "$BUNDLES"/nsis/*-setup.exe; do stage "$f" "CodeGuard-${VERSION}-win-x64.exe"; done
-          for f in "$BUNDLES"/msi/*.msi;        do stage "$f" "CodeGuard-${VERSION}-win-x64.msi"; done
-          for f in "$BUNDLES"/appimage/*.AppImage; do stage "$f" "CodeGuard-${VERSION}-x86_64.AppImage"; done
-          for f in "$BUNDLES"/deb/*.deb;        do stage "$f" "CodeGuard-${VERSION}-amd64.deb"; done
+          for f in "$BUNDLES"/nsis/*-setup.exe; do stage "$f" "Aegis-${VERSION}-win-x64.exe"; done
+          for f in "$BUNDLES"/msi/*.msi;        do stage "$f" "Aegis-${VERSION}-win-x64.msi"; done
+          for f in "$BUNDLES"/appimage/*.AppImage; do stage "$f" "Aegis-${VERSION}-x86_64.AppImage"; done
+          for f in "$BUNDLES"/deb/*.deb;        do stage "$f" "Aegis-${VERSION}-amd64.deb"; done
           for f in "$BUNDLES"/dmg/*.dmg; do
             case "$f" in
-              *aarch64*) stage "$f" "CodeGuard-${VERSION}-aarch64.dmg" ;;
-              *)         stage "$f" "CodeGuard-${VERSION}-x64.dmg" ;;
+              *aarch64*) stage "$f" "Aegis-${VERSION}-aarch64.dmg" ;;
+              *)         stage "$f" "Aegis-${VERSION}-x64.dmg" ;;
             esac
           done
 

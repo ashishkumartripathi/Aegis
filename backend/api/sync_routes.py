@@ -2,7 +2,7 @@
 
 Authentication is deliberately two-tier:
 
-* a paired device presents ``X-CodeGuard-Sync-Token`` and is scoped to its own
+* a paired device presents ``X-Aegis-Sync-Token`` and is scoped to its own
   cursor and identity;
 * a loopback caller with no token is the workstation itself (the desktop webview,
   the CLI, the tests). It is trusted because reaching 127.0.0.1 already means
@@ -44,7 +44,7 @@ def get_db(request: Request) -> Database:
 
 def _caller(request: Request, db: Database) -> str:
     """Return the device id behind this request, or raise 401."""
-    token = request.headers.get("x-codeguard-sync-token", "").strip()
+    token = request.headers.get("x-aegis-sync-token", "").strip()
     if token:
         device = auth.authenticate(db, token)
         if device is None:
@@ -62,7 +62,7 @@ def _caller(request: Request, db: Database) -> str:
 
 @router.post("/pair/init", response_model=PairingInitResponse)
 def pair_init(request: Request, db: Database = Depends(get_db)) -> PairingInitResponse:
-    """Mint a six-digit code plus the `codeguard://pair` payload for the QR."""
+    """Mint a six-digit code plus the `aegis://pair` payload for the QR."""
     _caller(request, db)
     return auth.create_pairing(db)
 

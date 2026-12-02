@@ -200,7 +200,7 @@ def test_blocked_decision_maps_to_deny_for_the_agent(engine: GuardianEngine) -> 
     )
     payload = claude_code_output(response)
     assert payload["hookSpecificOutput"]["permissionDecision"] == "deny"
-    assert payload["codeguard"]["decision"] == "block"
+    assert payload["aegis"]["decision"] == "block"
 
 
 def test_approval_gate_maps_to_ask(engine: GuardianEngine) -> None:

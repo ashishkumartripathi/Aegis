@@ -8,7 +8,7 @@ checked without touching the keychain.
 
 What travels in the QR payload:
 
-    codeguard://pair?code=482913&key=<workspace secret>&host=127.0.0.1:8000&v=1
+    aegis://pair?code=482913&key=<workspace secret>&host=127.0.0.1:8000&v=1
 
 The workspace secret is the only key material that crosses devices, and it does so
 out-of-band (the camera), never over the sync API. A device that types the six
@@ -55,7 +55,7 @@ class PairingError(RuntimeError):
 
 def _vault_backend() -> str:
     """`auto` in production (OS keychain first); tests pin `file` for isolation."""
-    return os.environ.get("CODEGUARD_VAULT_BACKEND", "auto")
+    return os.environ.get("AEGIS_VAULT_BACKEND", "auto")
 
 
 def _vault_store(name: str, value: str) -> None:
@@ -100,8 +100,8 @@ def _hash_token(token: str) -> str:
 
 
 def _server_url() -> str:
-    host = os.environ.get("CODEGUARD_HOST", "127.0.0.1")
-    port = os.environ.get("CODEGUARD_PORT", "8000")
+    host = os.environ.get("AEGIS_HOST", "127.0.0.1")
+    port = os.environ.get("AEGIS_PORT", "8000")
     return f"http://{host}:{port}"
 
 
@@ -155,7 +155,7 @@ def create_pairing(db: Database, *, ttl: timedelta = PAIRING_TTL) -> PairingInit
 
     server_url = _server_url()
     qr_payload = (
-        f"codeguard://pair?code={code}&key={secret}&host={server_url.split('://', 1)[1]}&v=1"
+        f"aegis://pair?code={code}&key={secret}&host={server_url.split('://', 1)[1]}&v=1"
     )
     return PairingInitResponse(
         code=code,

@@ -66,7 +66,7 @@ export default function App() {
     void (async () => {
       try {
         const { listen } = await import("@tauri-apps/api/event");
-        unlisten = await listen("codeguard:quick-scan", () => setView("dashboard"));
+        unlisten = await listen("aegis:quick-scan", () => setView("dashboard"));
       } catch {
         /* not running inside the desktop shell */
       }
@@ -293,7 +293,7 @@ export default function App() {
               </div>
               <div>
                 <h1 className="font-display text-xl font-bold tracking-[-0.02em] text-heading">
-                  CodeGuard<span className="text-flame"> AI</span>
+                  Aegis<span className="text-flame"> AI</span>
                 </h1>
                 <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
                   Autonomous AI security engineer

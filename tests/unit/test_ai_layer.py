@@ -46,7 +46,7 @@ def test_ai_disabled_by_default() -> None:
 
 
 def test_external_endpoint_requires_consent(monkeypatch) -> None:
-    monkeypatch.setenv("CODEGUARD_AI_ENDPOINT", "https://api.example.invalid/v1")
+    monkeypatch.setenv("AEGIS_AI_ENDPOINT", "https://api.example.invalid/v1")
     decision = resolve_provider(offline_only=False, enable_ai=True, external_ai_consent=False)
     assert decision.provider is None
     assert "consent" in decision.reason.lower()

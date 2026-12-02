@@ -78,7 +78,7 @@ class ExternalChatProvider(AIProvider):
         import httpx
 
         if not self.config.api_key:
-            raise ProviderError("external provider requires CODEGUARD_AI_API_KEY")
+            raise ProviderError("external provider requires AEGIS_AI_API_KEY")
         url = f"{self.config.endpoint.rstrip('/')}/chat/completions"
         payload = {
             "model": self.config.model,
@@ -131,7 +131,7 @@ def resolve_provider(
             status="not_requested", reason="AI investigation is disabled (enable_ai=False)."
         )
 
-    external_endpoint = os.environ.get("CODEGUARD_AI_ENDPOINT", "").strip()
+    external_endpoint = os.environ.get("AEGIS_AI_ENDPOINT", "").strip()
     if external_endpoint:
         if not external_ai_consent:
             return ProviderDecision(
@@ -140,9 +140,9 @@ def resolve_provider(
             )
         config = ProviderConfig(
             name="external-openai-compatible",
-            model=os.environ.get("CODEGUARD_AI_MODEL", "gpt-4o-mini"),
+            model=os.environ.get("AEGIS_AI_MODEL", "gpt-4o-mini"),
             endpoint=external_endpoint,
-            api_key=os.environ.get("CODEGUARD_AI_API_KEY"),
+            api_key=os.environ.get("AEGIS_AI_API_KEY"),
         )
         return ProviderDecision(
             status="ready", reason="external provider with explicit consent", provider=ExternalChatProvider(config)
@@ -150,8 +150,8 @@ def resolve_provider(
 
     config = ProviderConfig(
         name="ollama",
-        model=os.environ.get("CODEGUARD_OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL),
-        endpoint=os.environ.get("CODEGUARD_OLLAMA_ENDPOINT", DEFAULT_OLLAMA_ENDPOINT),
+        model=os.environ.get("AEGIS_OLLAMA_MODEL", DEFAULT_OLLAMA_MODEL),
+        endpoint=os.environ.get("AEGIS_OLLAMA_ENDPOINT", DEFAULT_OLLAMA_ENDPOINT),
     )
     return ProviderDecision(status="ready", reason="local ollama provider", provider=OllamaProvider(config))
 
@@ -160,7 +160,7 @@ def probe_ollama(endpoint: str | None = None, timeout: float = 1.0) -> bool:
     """Explicit, opt-in reachability check for ``/api/health``."""
     import httpx
 
-    url = f"{(endpoint or os.environ.get('CODEGUARD_OLLAMA_ENDPOINT', DEFAULT_OLLAMA_ENDPOINT)).rstrip('/')}/api/tags"
+    url = f"{(endpoint or os.environ.get('AEGIS_OLLAMA_ENDPOINT', DEFAULT_OLLAMA_ENDPOINT)).rstrip('/')}/api/tags"
     try:
         with httpx.Client(timeout=timeout) as client:
             return client.get(url).status_code == 200

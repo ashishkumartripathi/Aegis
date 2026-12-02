@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "codeguard hook pre-tool --agent claude-code",
+            "command": "aegis hook pre-tool --agent claude-code",
             "timeout": 5
           }
         ]
@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "codeguard hook post-tool --agent claude-code",
+            "command": "aegis hook post-tool --agent claude-code",
             "timeout": 30
           }
         ]

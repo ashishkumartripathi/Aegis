@@ -1,6 +1,6 @@
 """Confidence calibration from verified human feedback.
 
-The calibrator never changes what was detected, only how much CodeGuard trusts
+The calibrator never changes what was detected, only how much Aegis trusts
 its own confidence label - and only when a *dominant* human verdict exists for
 the same fingerprint. A split or single-sample history leaves the finding
 untouched, which is what stops two clicks from rewriting a whole rule's output.

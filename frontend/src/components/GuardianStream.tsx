@@ -14,7 +14,7 @@ const DECISION_ICON: Record<GuardianDecisionValue, typeof CheckCircle2> = {
 const POLL_MS = 5000;
 
 const EXAMPLE_PAYLOAD = '{"tool_name":"run_command","tool_input":{"CommandLine":"rm -rf /"}}';
-const EXAMPLE_COMMAND = `echo '${EXAMPLE_PAYLOAD}' \\\n  | codeguard hook pre-tool --agent antigravity --root .`;
+const EXAMPLE_COMMAND = `echo '${EXAMPLE_PAYLOAD}' \\\n  | aegis hook pre-tool --agent antigravity --root .`;
 
 /** Live PreToolUse / PostToolUse decisions from external coding agents. */
 export default function GuardianStream({ refreshKey = 0 }: { refreshKey?: number }) {
@@ -97,7 +97,7 @@ export default function GuardianStream({ refreshKey = 0 }: { refreshKey?: number
           <p className="mx-auto mt-1 max-w-md text-[11px] leading-relaxed text-muted">
             Install a template from <span className="mono">integrations/</span> and the next tool call from your
             coding agent appears here within seconds. Each row is one auditable decision — nothing is written to
-            your repository by CodeGuard.
+            your repository by Aegis.
           </p>
           <pre className="code-block mx-auto mt-3 w-fit px-3 py-2 text-left text-[12px] text-body">
             {EXAMPLE_COMMAND}

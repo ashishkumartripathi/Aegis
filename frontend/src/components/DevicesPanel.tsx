@@ -197,7 +197,7 @@ export default function DevicesPanel({ onClose }: Props) {
                   <Smartphone className="h-3.5 w-3.5 text-flame" /> Pair a mobile device
                 </h3>
                 <p className="mt-1 max-w-md text-[11px] leading-relaxed text-muted">
-                  Scan the code with the CodeGuard app, or type the six digits. The code is single
+                  Scan the code with the Aegis app, or type the six digits. The code is single
                   use and expires in five minutes.
                 </p>
               </div>
@@ -229,7 +229,7 @@ export default function DevicesPanel({ onClose }: Props) {
                       scan with the camera
                     </p>
                     <p className="text-[11px] leading-relaxed text-body">
-                      Opens the CodeGuard app and fills in the code for you. The QR contains the
+                      Opens the Aegis app and fills in the code for you. The QR contains the
                       workspace key, so treat a screenshot like a password.
                     </p>
                   </div>

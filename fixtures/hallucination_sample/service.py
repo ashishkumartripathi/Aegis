@@ -1,4 +1,4 @@
-"""User service that "looks" finished but was never run (CodeGuard Verify fixture).
+"""User service that "looks" finished but was never run (Aegis Verify fixture).
 
 The imports on lines 12-16 mix real names with invented ones. There is no
 security vulnerability in this file: every finding the Verify engine reports here

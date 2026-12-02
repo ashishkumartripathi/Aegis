@@ -39,14 +39,14 @@ export default function TelemetryNav() {
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           data-cursor="top"
           className="flex shrink-0 items-center gap-2.5"
-          aria-label="CodeGuard AI — back to top"
+          aria-label="Aegis — back to top"
         >
           <span className="relative grid h-8 w-8 place-items-center rounded-lg border border-lime/35 bg-lime/8">
             <ShieldCheck className="h-4 w-4 text-lime" strokeWidth={2.1} />
           </span>
           <span className="flex flex-col leading-none">
             <span className="text-[15px] font-semibold tracking-[-0.02em] text-chalk">
-              CodeGuard <span className="text-lime">AI</span>
+              Aegis <span className="text-lime">AI</span>
             </span>
             <span className="mt-1 font-mono text-[8px] uppercase tracking-[0.18em] text-ash/80">
               verification layer

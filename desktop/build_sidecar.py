@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Freeze the CodeGuard engine into the Tauri sidecar binary.
+"""Freeze the Aegis engine into the Tauri sidecar binary.
 
 Tauri refuses to bundle an ``externalBin`` that is missing, and the file name has
-to carry the Rust target triple (``codeguard-engine-<triple>[.exe]``). This script
+to carry the Rust target triple (``aegis-engine-<triple>[.exe]``). This script
 is the single place that knows how to produce it, so a developer on Windows and a
 GitHub runner on macOS build byte-identical layouts.
 
@@ -83,11 +83,11 @@ def _host_triple() -> str:
 
 def sidecar_path(triple: str) -> Path:
     suffix = ".exe" if "windows" in triple else ""
-    return BINARIES_DIR / f"codeguard-engine-{triple}{suffix}"
+    return BINARIES_DIR / f"aegis-engine-{triple}{suffix}"
 
 
 def _pyinstaller_command(triple: str, python: str) -> list[str]:
-    name = f"codeguard-engine-{triple}"
+    name = f"aegis-engine-{triple}"
     command = [
         python,
         "-m",
@@ -124,7 +124,7 @@ def _pyinstaller_command(triple: str, python: str) -> list[str]:
 
 
 def _smoke_test(binary: Path) -> None:
-    """`codeguard-engine health` must exit 0 before the bundle is allowed to embed it.
+    """`aegis-engine health` must exit 0 before the bundle is allowed to embed it.
 
     A frozen binary that cannot import its own scanner adapters still builds fine,
     so this is the only cheap proof the sidecar is actually alive.

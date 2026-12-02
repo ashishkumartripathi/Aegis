@@ -8,7 +8,7 @@ $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 $nsisDir = Join-Path $repo "desktop\src-tauri\target\release\bundle\nsis"
 $downloads = Join-Path $repo "website\public\downloads"
-$target = Join-Path $downloads "CodeGuard-1.0.0-win-x64.exe"
+$target = Join-Path $downloads "Aegis-1.0.0-win-x64.exe"
 
 if (-not (Test-Path $nsisDir)) {
     throw "No NSIS bundle found at $nsisDir. Run: cd desktop; npm run tauri build -- --bundles nsis"
@@ -25,9 +25,9 @@ $bytes = (Get-Item $target).Length
 $sizeMb = [math]::Round($bytes / 1MB)
 
 Set-Content -Path (Join-Path $downloads "SHA256SUMS") -Encoding ascii -Value @"
-# CodeGuard AI $((Get-Item $target).Name)
+# Aegis $((Get-Item $target).Name)
 # Published $(Get-Date -Format "yyyy-MM-ddTHH:mm:ssK")
-$hash  CodeGuard-1.0.0-win-x64.exe
+$hash  Aegis-1.0.0-win-x64.exe
 "@
 
 $dataFile = Join-Path $repo "website\src\data\integrations.ts"
@@ -45,7 +45,7 @@ if ($lines.Count -gt 0 -and $lines[$lines.Count - 1] -eq "") { $lines.RemoveAt($
 
 $anchor = -1
 for ($i = 0; $i -lt $lines.Count; $i++) {
-    if ($lines[$i] -match 'filename:\s*"CodeGuard-1\.0\.0-win-x64\.exe"') { $anchor = $i; break }
+    if ($lines[$i] -match 'filename:\s*"Aegis-1\.0\.0-win-x64\.exe"') { $anchor = $i; break }
 }
 if ($anchor -lt 0) { throw "could not find the Windows installer entry in $dataFile" }
 

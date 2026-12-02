@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export type Theme = "light" | "dark";
 
-const STORAGE_KEY = "codeguard-theme";
+const STORAGE_KEY = "aegis-theme";
 
 interface ThemeApi {
   theme: Theme;

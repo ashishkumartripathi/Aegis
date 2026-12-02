@@ -68,7 +68,7 @@ def test_html_report_is_a_standalone_document() -> None:
     html = render_html(hostile_report())
     assert html.startswith("<!DOCTYPE html>")
     assert "</html>" in html.strip()
-    assert "CodeGuard AI security report" in html
+    assert "Aegis security report" in html
 
 
 def test_json_export_is_valid_and_escaped_by_consumers() -> None:

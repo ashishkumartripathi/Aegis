@@ -144,7 +144,7 @@ def test_guardian_endpoint_handles_post_tool(api_client) -> None:
 # CLI hooks
 # ---------------------------------------------------------------------------
 def test_cli_hook_pre_tool_blocks_with_exit_code_2(tmp_path, monkeypatch, project_copy) -> None:
-    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "hook.db"))
+    monkeypatch.setenv("AEGIS_DB", str(tmp_path / "hook.db"))
     payload = json.dumps({"tool_name": "run_command", "tool_input": {"CommandLine": "rm -rf /"}})
 
     result = CliRunner().invoke(
@@ -157,7 +157,7 @@ def test_cli_hook_pre_tool_blocks_with_exit_code_2(tmp_path, monkeypatch, projec
 
 
 def test_cli_hook_pre_tool_allows_a_clean_write(tmp_path, monkeypatch, project_copy) -> None:
-    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "hook.db"))
+    monkeypatch.setenv("AEGIS_DB", str(tmp_path / "hook.db"))
     payload = json.dumps(
         {"tool_name": "write_to_file", "tool_input": {"TargetFile": "notes.md", "CodeContent": "hello"}}
     )
@@ -171,7 +171,7 @@ def test_cli_hook_pre_tool_allows_a_clean_write(tmp_path, monkeypatch, project_c
 
 
 def test_cli_hook_post_tool_reports_findings(tmp_path, monkeypatch, project_copy) -> None:
-    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "hook.db"))
+    monkeypatch.setenv("AEGIS_DB", str(tmp_path / "hook.db"))
     payload = json.dumps({"tool_name": "Edit", "tool_input": {"file_path": "app.py"}})
 
     result = CliRunner().invoke(
@@ -183,7 +183,7 @@ def test_cli_hook_post_tool_reports_findings(tmp_path, monkeypatch, project_copy
 
 
 def test_cli_hook_fails_closed_on_invalid_json(tmp_path, monkeypatch) -> None:
-    monkeypatch.setenv("CODEGUARD_DB", str(tmp_path / "hook.db"))
+    monkeypatch.setenv("AEGIS_DB", str(tmp_path / "hook.db"))
     result = CliRunner().invoke(cli_app, ["hook", "pre-tool"], input="not json at all")
     assert result.exit_code == 2
     assert '"decision": "block"' in result.output

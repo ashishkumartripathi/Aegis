@@ -51,7 +51,7 @@ def audit_github_repo(
     if offline:
         raise OfflineModeError(
             "Remote repository audits are disabled by offline-only mode. "
-            "Set CODEGUARD_OFFLINE_ONLY=false (or pass offline_only=False) to audit a GitHub URL."
+            "Set AEGIS_OFFLINE_ONLY=false (or pass offline_only=False) to audit a GitHub URL."
         )
     database = db or Database()
 

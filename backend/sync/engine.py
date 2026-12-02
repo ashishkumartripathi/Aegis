@@ -106,7 +106,7 @@ def pull(db: Database, since: int = 0, *, device_id: str = LOCAL_DEVICE, limit: 
     """Return journal rows after ``since``. Ciphertext only - never plaintext.
 
     No offline gate here on purpose. This function *is* the hub answering a
-    request; if it refused to answer whenever ``CODEGUARD_OFFLINE_ONLY`` were set,
+    request; if it refused to answer whenever ``AEGIS_OFFLINE_ONLY`` were set,
     a phone on the same LAN could never sync at all. Offline mode governs
     **outbound** calls, which live in :func:`sync_now`.
     """
@@ -499,7 +499,7 @@ def sync_now(db: Database, *, device_id: str = LOCAL_DEVICE) -> dict[str, Any]:
 
     In offline mode this is a *successful no-op*: the journal keeps queueing and
     the caller gets counts, not an exception. That is the whole point of
-    ``CODEGUARD_OFFLINE_ONLY`` - an air-gapped workstation must not surface sync
+    ``AEGIS_OFFLINE_ONLY`` - an air-gapped workstation must not surface sync
     failures on every launch.
     """
     status = sync_status(db)

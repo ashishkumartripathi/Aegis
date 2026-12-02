@@ -153,16 +153,16 @@ def api_client(tmp_path_factory):
     db_path = tmp_path_factory.mktemp("api-db") / "api.db"
     import os
 
-    previous = os.environ.get("CODEGUARD_DB")
-    os.environ["CODEGUARD_DB"] = str(db_path)
+    previous = os.environ.get("AEGIS_DB")
+    os.environ["AEGIS_DB"] = str(db_path)
     try:
         with TestClient(app) as client:
             yield client
     finally:
         if previous is None:
-            os.environ.pop("CODEGUARD_DB", None)
+            os.environ.pop("AEGIS_DB", None)
         else:
-            os.environ["CODEGUARD_DB"] = previous
+            os.environ["AEGIS_DB"] = previous
 
 
 def test_api_health_lists_scanners(api_client) -> None:

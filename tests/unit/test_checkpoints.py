@@ -18,7 +18,7 @@ def test_checkpoint_records_metadata_and_writes_an_archive(project_copy: Path, d
     assert record["file_count"] >= 4
     assert record["total_bytes"] > 0
 
-    archive = project_copy / ".codeguard" / "checkpoints" / record["checkpoint_id"] / "snapshot.tar.gz"
+    archive = project_copy / ".aegis" / "checkpoints" / record["checkpoint_id"] / "snapshot.tar.gz"
     assert archive.is_file()
 
     stored = db.get_checkpoint(record["checkpoint_id"])
@@ -112,7 +112,7 @@ def test_cross_workspace_restore_is_rejected(project_copy: Path, tmp_path: Path,
 
 def test_missing_archive_is_reported(project_copy: Path, db) -> None:
     record = create_checkpoint(db, project_copy, "will lose its archive")
-    archive = project_copy / ".codeguard" / "checkpoints" / record["checkpoint_id"] / "snapshot.tar.gz"
+    archive = project_copy / ".aegis" / "checkpoints" / record["checkpoint_id"] / "snapshot.tar.gz"
     archive.unlink()
 
     with pytest.raises(CheckpointError) as excinfo:

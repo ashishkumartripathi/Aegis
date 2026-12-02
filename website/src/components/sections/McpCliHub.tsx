@@ -9,7 +9,7 @@ function highlight(code: string, language: "json" | "bash") {
     return code.split("\n").map((line, index) => {
       const trimmed = line.trimStart();
       const isComment = trimmed.startsWith("#");
-      const isPrompt = /^(codeguard|claude|brew|winget|pipx)\b/.test(trimmed);
+      const isPrompt = /^(aegis|claude|brew|winget|pipx)\b/.test(trimmed);
       return (
         <div key={index} className="whitespace-pre">
           {isComment ? (
@@ -33,7 +33,7 @@ function highlight(code: string, language: "json" | "bash") {
       <div key={index} className="whitespace-pre">
         {parts.map((part, partIndex) =>
           part.startsWith('"') ? (
-            <span key={partIndex} className={part.includes("codeguard") ? "text-lime" : "text-chalk/85"}>
+            <span key={partIndex} className={part.includes("aegis") ? "text-lime" : "text-chalk/85"}>
               {part}
             </span>
           ) : (

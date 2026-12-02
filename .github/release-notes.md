@@ -1,4 +1,4 @@
-CodeGuard AI 1.0.0 — the local-first verification layer for AI-written code.
+Aegis 1.0.0 — the local-first verification layer for AI-written code.
 
 A native app, a CLI and an MCP server that check what your coding agents write before it
 reaches the disk. Offline by default: zero execution, zero network calls, human approval
@@ -8,10 +8,10 @@ on every patch.
 
 | Platform | Asset |
 | --- | --- |
-| Windows 10/11 x64 | `CodeGuard-1.0.0-win-x64.exe` (NSIS) · `CodeGuard-1.0.0-win-x64.msi` |
-| Linux x64 | `CodeGuard-1.0.0-x86_64.AppImage` · `CodeGuard-1.0.0-amd64.deb` |
-| macOS Apple silicon | `CodeGuard-1.0.0-aarch64.dmg` |
-| macOS Intel | `CodeGuard-1.0.0-x64.dmg` |
+| Windows 10/11 x64 | `Aegis-1.0.0-win-x64.exe` (NSIS) · `Aegis-1.0.0-win-x64.msi` |
+| Linux x64 | `Aegis-1.0.0-x86_64.AppImage` · `Aegis-1.0.0-amd64.deb` |
+| macOS Apple silicon | `Aegis-1.0.0-aarch64.dmg` |
+| macOS Intel | `Aegis-1.0.0-x64.dmg` |
 
 ## Verify your download
 
@@ -33,7 +33,7 @@ shasum -a 256 -c SHA256SUMS
   sub-10 ms decisions; a post-tool pass re-runs Protect and Verify incrementally.
 - **Verified remediation** — LibCST patches, sandbox validation, and approval gates in the
   desktop app or from a paired phone.
-- **Hybrid delivery** — GUI, CLI (`codeguard scan`, `verify`, `audit-github`, `sync`) and an
+- **Hybrid delivery** — GUI, CLI (`aegis scan`, `verify`, `audit-github`, `sync`) and an
   MCP server for Cursor, Claude Code and Codex.
 
 ## Notes

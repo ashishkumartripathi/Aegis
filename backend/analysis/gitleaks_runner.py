@@ -132,7 +132,7 @@ class GitleaksAnalyzer:
         return gitleaks_available()
 
     def _run_native(self, project: DiscoveredProject, ctx: ScanContext) -> list[RawFinding]:
-        with tempfile.TemporaryDirectory(prefix="codeguard-gitleaks-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="aegis-gitleaks-") as tmp:
             report = Path(tmp) / "report.json"
             command = [
                 "gitleaks",

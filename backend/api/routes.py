@@ -55,7 +55,7 @@ from backend.storage.database import Database
 from backend.verifier.claim_verifier import verify_test_execution
 from backend.verifier.symbol_verifier import verify_repository
 
-router = APIRouter(prefix="/api", tags=["codeguard"])
+router = APIRouter(prefix="/api", tags=["aegis"])
 
 
 def get_db(request: Request) -> Database:
@@ -68,12 +68,12 @@ def get_db(request: Request) -> Database:
 @router.get("/health")
 def health(request: Request, probe_local: bool = Query(default=False)) -> dict:
     """Scanner availability. No network call unless ``probe_local=true``."""
-    ollama_status: dict = {"configured": bool(os.environ.get("CODEGUARD_OLLAMA_ENDPOINT"))}
+    ollama_status: dict = {"configured": bool(os.environ.get("AEGIS_OLLAMA_ENDPOINT"))}
     if probe_local:
         ollama_status["reachable"] = probe_ollama()
     else:
         ollama_status["reachable"] = "not_probed"
-    ai_enabled = os.environ.get("CODEGUARD_ALLOW_ONLINE_AI", "0") == "1"
+    ai_enabled = os.environ.get("AEGIS_ALLOW_ONLINE_AI", "0") == "1"
     return {
         "status": "ok",
         "version": request.app.version,
@@ -127,13 +127,13 @@ def export_scan(scan_id: str, format: str = Query(default="json"), db: Database 
         return Response(
             content=render_json(report),
             media_type="application/json",
-            headers={"Content-Disposition": f'attachment; filename="codeguard-{scan_id[:8]}.json"'},
+            headers={"Content-Disposition": f'attachment; filename="aegis-{scan_id[:8]}.json"'},
         )
     if fmt == "html":
         return Response(
             content=render_html(report),
             media_type="text/html; charset=utf-8",
-            headers={"Content-Disposition": f'attachment; filename="codeguard-{scan_id[:8]}.html"'},
+            headers={"Content-Disposition": f'attachment; filename="aegis-{scan_id[:8]}.html"'},
         )
     raise HTTPException(status_code=400, detail="format must be json or html")
 
@@ -159,7 +159,7 @@ def investigate_finding(
 
     request_payload = payload or InvestigateRequest()
     decision = resolve_provider(
-        offline_only=os.environ.get("CODEGUARD_OFFLINE_ONLY", "0") == "1",
+        offline_only=os.environ.get("AEGIS_OFFLINE_ONLY", "0") == "1",
         enable_ai=True,
         external_ai_consent=request_payload.external_ai_consent,
     )
@@ -325,7 +325,7 @@ def export_feedback(
         content=content,
         media_type="application/x-ndjson",
         headers={
-            "Content-Disposition": 'attachment; filename="codeguard-verified-feedback.jsonl"',
+            "Content-Disposition": 'attachment; filename="aegis-verified-feedback.jsonl"',
             "Cache-Control": "no-store",
         },
     )
@@ -335,7 +335,7 @@ def export_feedback(
 # guardian (side-by-side coding-agent checks)
 # ---------------------------------------------------------------------------
 def _guardian_root(payload: GuardianHookRequest) -> Path:
-    candidate = payload.target_path or os.environ.get("CODEGUARD_ROOT") or os.getcwd()
+    candidate = payload.target_path or os.environ.get("AEGIS_ROOT") or os.getcwd()
     try:
         return validate_target_path(candidate)
     except PathValidationError as exc:
@@ -549,7 +549,7 @@ def explain_finding_route(finding_id: str, db: Database = Depends(get_db)) -> Ex
         raise HTTPException(
             status_code=403,
             detail="Cloud explanations are disabled in offline-only mode. "
-            "Set CODEGUARD_OFFLINE_ONLY=false to use your own provider key.",
+            "Set AEGIS_OFFLINE_ONLY=false to use your own provider key.",
         )
 
     stored = db.get_finding(finding_id)

@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "codeguard-ai"
+name = "aegis"
 version = "0.1.0"
 description = "Local-first, hybrid, explainable Python security intelligence platform"
 readme = "README.md"
@@ -37,7 +37,8 @@ dev = [
 ]
 
 [project.scripts]
-codeguard = "cli.main:app"
+aegis = "cli.main:app"
+codeguard = "cli.main:app"  # compatibility alias
 
 [tool.setuptools]
 include-package-data = true

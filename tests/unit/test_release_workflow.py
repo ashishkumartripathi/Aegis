@@ -46,7 +46,7 @@ def workflow() -> dict:
 def build_sidecar():
     """Load desktop/build_sidecar.py without making `desktop` a package."""
     spec = importlib.util.spec_from_file_location(
-        "codeguard_build_sidecar", REPO_ROOT / "desktop" / "build_sidecar.py"
+        "aegis_build_sidecar", REPO_ROOT / "desktop" / "build_sidecar.py"
     )
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
@@ -82,12 +82,12 @@ def test_each_job_freezes_its_own_sidecar(workflow, os_name, triple, bundles) ->
 
 def test_sidecar_names_match_the_tauri_external_bin_contract(build_sidecar) -> None:
     external = yaml.safe_load(TAURI_CONF.read_text(encoding="utf-8"))["bundle"]["externalBin"]
-    assert external == ["binaries/codeguard-engine"]
+    assert external == ["binaries/aegis-engine"]
 
     for triple in EXPECTED.values():
         path = build_sidecar.sidecar_path(triple[0])
         expected_suffix = ".exe" if "windows" in triple[0] else ""
-        assert path.name == f"codeguard-engine-{triple[0]}{expected_suffix}"
+        assert path.name == f"aegis-engine-{triple[0]}{expected_suffix}"
         assert path.parent.name == "binaries"
 
 
@@ -102,13 +102,13 @@ def test_build_step_targets_the_matrix_triple(workflow) -> None:
 
 
 def test_assets_are_staged_under_canonical_names(workflow) -> None:
-    """Tauri names bundles "CodeGuard AI_1.0.0_x64-setup.exe"; the site does not."""
+    """Tauri names bundles "Aegis_1.0.0_x64-setup.exe"; the site does not."""
     steps = workflow["jobs"]["build"]["steps"]
     staging = [s for s in steps if "Stage canonical asset names" in s.get("name", "")]
     assert staging, "no step stages the release assets"
     script = staging[0]["run"]
     for name in ("win-x64.exe", "win-x64.msi", "x86_64.AppImage", "amd64.deb", "aarch64.dmg", "x64.dmg"):
-        assert f"CodeGuard-${{VERSION}}-{name}" in script, name
+        assert f"Aegis-${{VERSION}}-{name}" in script, name
 
 
 def test_site_filenames_match_the_asset_names_ci_uploads(workflow) -> None:
@@ -117,8 +117,8 @@ def test_site_filenames_match_the_asset_names_ci_uploads(workflow) -> None:
     staging = next(
         s for s in workflow["jobs"]["build"]["steps"] if "Stage canonical asset names" in s.get("name", "")
     )["run"]
-    for filename in ("CodeGuard-1.0.0-win-x64.exe", "CodeGuard-1.0.0-aarch64.dmg",
-                     "CodeGuard-1.0.0-x86_64.AppImage"):
+    for filename in ("Aegis-1.0.0-win-x64.exe", "Aegis-1.0.0-aarch64.dmg",
+                     "Aegis-1.0.0-x86_64.AppImage"):
         assert filename in data, f"{filename} missing from the site data"
         assert filename.split("1.0.0-")[1] in staging, f"{filename} is never uploaded"
 

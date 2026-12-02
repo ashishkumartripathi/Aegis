@@ -1,12 +1,12 @@
 {
-  "$comment": "CodeGuard AI guardian hooks for Google Antigravity. Each hook reads the tool call as JSON on stdin and prints a verdict on stdout; exit code 2 blocks the call.",
+  "$comment": "Aegis guardian hooks for Google Antigravity. Each hook reads the tool call as JSON on stdin and prints a verdict on stdout; exit code 2 blocks the call.",
   "version": 1,
   "root": ".",
   "hooks": {
     "PreToolUse": [
       {
         "matcher": ["write_to_file", "replace_file_content", "multi_replace_file_content", "run_command"],
-        "command": "codeguard hook pre-tool --agent antigravity --root .",
+        "command": "aegis hook pre-tool --agent antigravity --root .",
         "timeoutSeconds": 5,
         "blocking": true
       }
@@ -14,7 +14,7 @@
     "PostToolUse": [
       {
         "matcher": ["write_to_file", "replace_file_content", "multi_replace_file_content"],
-        "command": "codeguard hook post-tool --agent antigravity --root .",
+        "command": "aegis hook post-tool --agent antigravity --root .",
         "timeoutSeconds": 30,
         "blocking": false
       }

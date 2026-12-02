@@ -116,9 +116,9 @@ def normalize(
         explanation = explain(chosen)
         suffix = f":{discriminator}" if discriminator else ""
         identity = (
-            f"codeguard:{scan_id}:{rel}:{line}:{chosen.category}{suffix}"
+            f"aegis:{scan_id}:{rel}:{line}:{chosen.category}{suffix}"
             if scan_id
-            else f"codeguard:{rel}:{line}:{chosen.category}{suffix}"
+            else f"aegis:{rel}:{line}:{chosen.category}{suffix}"
         )
         finding_id = str(uuid.uuid5(FINDING_NAMESPACE, identity))
         evidence = build_evidence(root, rel, chosen.start_line, chosen.end_line, chosen.rule_id, chosen.cwe_id)

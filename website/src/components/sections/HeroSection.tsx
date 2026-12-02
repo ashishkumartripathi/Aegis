@@ -71,7 +71,7 @@ export default function HeroSection() {
 
             <KineticHeading
               as="h1"
-              lines={["Let AI build.", "Let CodeGuard verify."]}
+              lines={["Let AI build.", "Let Aegis verify."]}
               accent={["verify."]}
               className="display-xl"
             />

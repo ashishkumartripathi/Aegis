@@ -1,4 +1,4 @@
-"""Deliberately vulnerable authentication helpers (CodeGuard AI fixture)."""
+"""Deliberately vulnerable authentication helpers (Aegis fixture)."""
 
 import hashlib
 import hmac

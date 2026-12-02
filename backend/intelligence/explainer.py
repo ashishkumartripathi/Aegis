@@ -233,7 +233,7 @@ CATEGORY_EXPLANATIONS: dict[str, Explanation] = {
             "2. If the symbol lives in a third-party package, add that package to requirements.txt or "
             "pyproject.toml so the dependency is declared and installable.\n"
             "3. If the module path is wrong, correct it against the real file layout.\n"
-            "4. Re-run `codeguard verify .` after the edit: the import must resolve from a real definition."
+            "4. Re-run `aegis verify .` after the edit: the import must resolve from a real definition."
         ),
     ),
 }

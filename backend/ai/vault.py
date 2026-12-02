@@ -2,10 +2,10 @@
 
 Preferred backend is the OS keychain (`keyring`: Keychain, Credential Manager,
 Secret Service). Headless Linux and CI containers frequently have no D-Bus
-session, so there is a fallback: a Fernet-encrypted ``~/.codeguard/vault.json``
+session, so there is a fallback: a Fernet-encrypted ``~/.aegis/vault.json``
 whose key is derived from stable machine attributes.
 
-What never happens: a key written to SQLite, to ``.codeguard.yaml``, to logs, or
+What never happens: a key written to SQLite, to ``.aegis.yaml``, to logs, or
 returned to a caller in full. Only ``last4`` leaves this module.
 """
 
@@ -20,9 +20,9 @@ import platform
 import uuid
 from pathlib import Path
 
-SERVICE_NAME = "codeguard-ai"
+SERVICE_NAME = "aegis"
 VAULT_VERSION = 1
-SALT = b"codeguard-vault-v1"
+SALT = b"aegis-vault-v1"
 PBKDF2_ROUNDS = 200_000
 
 
@@ -31,8 +31,8 @@ class VaultError(RuntimeError):
 
 
 def vault_path() -> Path:
-    override = os.environ.get("CODEGUARD_VAULT_PATH")
-    return Path(override).expanduser() if override else Path.home() / ".codeguard" / "vault.json"
+    override = os.environ.get("AEGIS_VAULT_PATH")
+    return Path(override).expanduser() if override else Path.home() / ".aegis" / "vault.json"
 
 
 def mask_key(key: str | None) -> str | None:

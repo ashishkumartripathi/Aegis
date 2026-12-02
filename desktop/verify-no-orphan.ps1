@@ -17,7 +17,7 @@ $ErrorActionPreference = "Stop"
 
 $repo = Split-Path -Parent $PSScriptRoot
 $suffix = if ($Triple -match "windows") { ".exe" } else { "" }
-$engine = Join-Path $repo "desktop\src-tauri\binaries\codeguard-engine-$Triple$suffix"
+$engine = Join-Path $repo "desktop\src-tauri\binaries\aegis-engine-$Triple$suffix"
 if (-not (Test-Path $engine)) {
     throw "sidecar missing: $engine (run: python desktop/build_sidecar.py --target $Triple)"
 }
@@ -60,7 +60,7 @@ while ($killClock.Elapsed.TotalSeconds -lt $GraceSeconds) {
 
 # The engine is a PyInstaller one-file binary: bootloader parent + child. A process
 # lingers in the table for a moment after exit, so let it settle before judging.
-$name = "codeguard-engine-$Triple"
+$name = "aegis-engine-$Triple"
 $settle = [Diagnostics.Stopwatch]::StartNew()
 do {
     Start-Sleep -Milliseconds 300

@@ -1,4 +1,4 @@
-"""Model Context Protocol server for CodeGuard AI (stdio transport).
+"""Model Context Protocol server for Aegis (stdio transport).
 
 Agents call these five tools directly instead of shelling out and parsing text.
 Every tool returns a JSON-serialisable dict and stays inside the same guardrails
@@ -22,9 +22,9 @@ except Exception:  # noqa: BLE001 - mcp >= 2 renamed the class
     from mcp.server.mcpserver import MCPServer as FastMCP  # type: ignore[assignment]
     SDK_FLAVOUR = "mcpserver"
 
-SERVER_NAME = "codeguard"
+SERVER_NAME = "aegis"
 INSTRUCTIONS = (
-    "CodeGuard AI verifies AI-written code. Use scan_workspace before claiming a change is "
+    "Aegis verifies AI-written code. Use scan_workspace before claiming a change is "
     "safe, verify_python_import before adding a dependency or import, and "
     "create_vibe_checkpoint before a multi-file edit so the developer can roll back."
 )
@@ -200,7 +200,7 @@ def list_tool_names(server=None) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Entry point used by ``codeguard mcp``."""
+    """Entry point used by ``aegis mcp``."""
     argv = sys.argv[1:] if argv is None else argv
     transport = "stdio"
     if "--transport" in argv:
@@ -208,7 +208,7 @@ def main(argv: list[str] | None = None) -> int:
     server = build_server()
     if transport == "stdio":
         # stdout belongs to the protocol; any status text must go to stderr.
-        print(f"codeguard mcp: {SDK_FLAVOUR} server ready on stdio", file=sys.stderr)
+        print(f"aegis mcp: {SDK_FLAVOUR} server ready on stdio", file=sys.stderr)
     server.run(transport)  # type: ignore[arg-type]
     return 0
 

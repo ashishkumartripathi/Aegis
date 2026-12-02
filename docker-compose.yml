@@ -1,14 +1,14 @@
 ﻿services:
-  codeguard-ai:
+  aegis:
     build: .
-    container_name: codeguard-ai
+    container_name: aegis
     ports:
-      - "${CODEGUARD_PORT:-8000}:8000"
+      - "${AEGIS_PORT:-8000}:8000"
     env_file:
       - .env.example
     volumes:
-      - codeguard_data:/app/.codeguard
+      - aegis_data:/app/.aegis
     restart: unless-stopped
 
 volumes:
-  codeguard_data:
+  aegis_data:

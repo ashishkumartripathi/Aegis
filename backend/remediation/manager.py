@@ -222,11 +222,11 @@ class PatchManager:
 
         patched = apply_unified_diff(current, unified_diff)
 
-        backup = target.with_name(target.name + ".codeguard.bak")
+        backup = target.with_name(target.name + ".aegis.bak")
         shutil.copy2(target, backup)
 
         directory = target.parent
-        handle, temp_name = tempfile.mkstemp(prefix=".codeguard-", suffix=".tmp", dir=str(directory))
+        handle, temp_name = tempfile.mkstemp(prefix=".aegis-", suffix=".tmp", dir=str(directory))
         try:
             with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
                 stream.write(patched)

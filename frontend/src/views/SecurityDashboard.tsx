@@ -251,13 +251,13 @@ export default function SecurityDashboard({
           <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-xl bg-accent-soft">
             <Terminal className="h-6 w-6 text-accent" />
           </div>
-          <h2 className="font-display text-base font-bold tracking-[-0.02em] text-heading">Point CodeGuard at a local repository</h2>
+          <h2 className="font-display text-base font-bold tracking-[-0.02em] text-heading">Point Aegis at a local repository</h2>
           <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-muted">
             Launch the agent to scan, reason about exploitability and propose verified fixes — or run the
             deterministic scanners alone. Nothing leaves your machine in offline mode.
           </p>
           <pre className="mx-auto mt-4 w-fit rounded-lg border border-line bg-code-bg px-4 py-2 text-left font-mono text-[11px] text-body">
-            codeguard scan ./my-service --fail-on high
+            aegis scan ./my-service --fail-on high
           </pre>
         </div>
       ) : (

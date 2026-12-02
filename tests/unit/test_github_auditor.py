@@ -95,8 +95,8 @@ def test_clone_passes_the_token_through_the_environment_only() -> None:
         args = runner.created["args"]  # type: ignore[attr-defined]
         env = runner.created["env"]  # type: ignore[attr-defined]
         assert all(token not in part for part in args), "token must never appear in argv"
-        assert env["CODEGUARD_GIT_TOKEN"] == token
-        assert env["GIT_ASKPASS"].endswith(".codeguard-askpass.sh")
+        assert env["AEGIS_GIT_TOKEN"] == token
+        assert env["GIT_ASKPASS"].endswith(".aegis-askpass.sh")
         assert env["GIT_TERMINAL_PROMPT"] == "0"
         # The credential helper configured globally must be disabled for this clone.
         assert "credential.helper=" in args

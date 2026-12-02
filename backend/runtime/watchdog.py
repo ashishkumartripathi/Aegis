@@ -1,4 +1,4 @@
-"""Parent-process watchdog for the CodeGuard engine sidecar.
+"""Parent-process watchdog for the Aegis engine sidecar.
 
 The desktop app spawns the frozen engine as a child process, so a normal quit is
 already handled: Tauri kills the sidecar on ``RunEvent::Exit``. The failure mode
@@ -8,7 +8,7 @@ sidecar would keep listening on ``127.0.0.1:8000`` forever.
 
 The contract is deliberately small:
 
-* the host passes its own PID via ``--parent-pid <pid>`` or ``CODEGUARD_PARENT_PID``;
+* the host passes its own PID via ``--parent-pid <pid>`` or ``AEGIS_PARENT_PID``;
 * a daemon thread polls ``pid_alive()`` every :data:`POLL_INTERVAL_SECONDS`;
 * the first poll that reports the parent gone calls ``os._exit(0)``.
 
@@ -25,7 +25,7 @@ import os
 import threading
 from typing import Callable, Optional
 
-logger = logging.getLogger("codeguard.watchdog")
+logger = logging.getLogger("aegis.watchdog")
 
 #: How often the watchdog re-checks the parent. Cheap (one syscall) and fast
 #: enough that a crashed host leaves at most a two-second window.
@@ -33,7 +33,7 @@ POLL_INTERVAL_SECONDS = 2.0
 
 #: Environment variable fallback, so a supervisor can arm the watchdog without
 #: rewriting the command line.
-PARENT_PID_ENV = "CODEGUARD_PARENT_PID"
+PARENT_PID_ENV = "AEGIS_PARENT_PID"
 
 _thread: Optional[threading.Thread] = None
 _watched_pid: Optional[int] = None
@@ -45,7 +45,7 @@ def resolve_parent_pid(explicit: Optional[int] = None) -> Optional[int]:
     """Return the PID to watch, preferring an explicit value over the environment.
 
     Returns ``None`` when there is nothing sensible to watch, which keeps a plain
-    ``codeguard serve`` from starting a pointless thread.
+    ``aegis serve`` from starting a pointless thread.
     """
     candidate: Optional[int] = explicit
 
@@ -175,7 +175,7 @@ def start_parent_watchdog(
     """Arm the watchdog once; return the PID being watched (or ``None``).
 
     Idempotent: ``engine_entry`` arms it from the environment before Typer parses
-    argv, and ``codeguard serve`` arms it from ``--parent-pid``. Whichever runs
+    argv, and ``aegis serve`` arms it from ``--parent-pid``. Whichever runs
     first wins, and the second call is a no-op instead of a second thread.
     """
     global _thread, _watched_pid, _stop_event
@@ -191,7 +191,7 @@ def start_parent_watchdog(
         thread = threading.Thread(
             target=_watch,
             args=(pid, interval, on_dead, stop),
-            name="codeguard-parent-watchdog",
+            name="aegis-parent-watchdog",
             daemon=True,
         )
         thread.start()

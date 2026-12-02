@@ -1,4 +1,4 @@
-"""Initial baseline schema migration for CodeGuard AI SQLite storage."""
+"""Initial baseline schema migration for Aegis SQLite storage."""
 
 from alembic import op
 from backend.storage.database import SCHEMA
@@ -29,12 +29,12 @@ def _run_script(sql: str) -> None:
 
 
 def upgrade() -> None:
-    """Apply baseline CodeGuard AI tables and indexes."""
+    """Apply baseline Aegis tables and indexes."""
     _run_script(SCHEMA)
 
 
 def downgrade() -> None:
-    """Drop baseline CodeGuard AI tables."""
+    """Drop baseline Aegis tables."""
     for table in ("checkpoints", "ai_settings", "guardian_events", "agent_steps", "verified_feedback",
                   "agent_runs", "validation_logs", "patches", "findings", "scans", "meta"):
         op.execute(f"DROP TABLE IF EXISTS {table}")

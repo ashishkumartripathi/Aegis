@@ -47,4 +47,4 @@ export const CHART_PALETTES: Record<Theme, ChartPalette> = {
   },
 };
 
-export const THEME_STORAGE_KEY = "codeguard-theme-v2";
+export const THEME_STORAGE_KEY = "aegis-theme-v2";

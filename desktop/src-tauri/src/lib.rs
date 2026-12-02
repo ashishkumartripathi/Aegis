@@ -1,4 +1,4 @@
-//! CodeGuard AI shell.
+//! Aegis shell.
 //!
 //! Desktop (`windows`, `macOS`, `linux`):
 //! 1. start the frozen engine sidecar on 127.0.0.1:8000 (unless something already
@@ -74,7 +74,7 @@ mod desktop {
 
         let sidecar = app
             .shell()
-            .sidecar("codeguard-engine")
+            .sidecar("aegis-engine")
             .map_err(|error| format!("sidecar not found: {error}"))?;
 
         // Hand the engine our own PID so it can outlive no one: the Python watchdog
@@ -124,17 +124,17 @@ mod desktop {
         let open = MenuItem::with_id(app, "open", "Open Guardian Console", true, None::<&str>)?;
         let scan = MenuItem::with_id(app, "scan", "Run Quick Scan", true, None::<&str>)?;
         let separator = PredefinedMenuItem::separator(app)?;
-        let quit = MenuItem::with_id(app, "quit", "Quit CodeGuard", true, None::<&str>)?;
+        let quit = MenuItem::with_id(app, "quit", "Quit Aegis", true, None::<&str>)?;
         let menu = Menu::with_items(app, &[&open, &scan, &separator, &quit])?;
 
         let mut builder = TrayIconBuilder::with_id("guardian")
-            .tooltip("CodeGuard AI — guardian active")
+            .tooltip("Aegis — guardian active")
             .menu(&menu)
             .on_menu_event(|app, event| match event.id.as_ref() {
                 "open" => show_console(app),
                 "scan" => {
                     show_console(app);
-                    let _ = app.emit("codeguard:quick-scan", ());
+                    let _ = app.emit("aegis:quick-scan", ());
                 }
                 "quit" => app.exit(0),
                 _ => {}
@@ -159,7 +159,7 @@ mod desktop {
                 // The engine takes a few seconds to boot; never block the window on it.
                 std::thread::spawn(move || {
                     if let Err(error) = start_engine(&handle) {
-                        eprintln!("[codeguard] {error}");
+                        eprintln!("[aegis] {error}");
                     }
                 });
                 Ok(())
@@ -172,7 +172,7 @@ mod desktop {
                 }
             })
             .build(tauri::generate_context!())
-            .expect("error while building the CodeGuard AI desktop app")
+            .expect("error while building the Aegis desktop app")
             .run(|app_handle, event| {
                 if let RunEvent::Exit = event {
                     if let Some(state) = app_handle.try_state::<EngineState>() {
@@ -198,7 +198,7 @@ mod mobile {
         tauri::Builder::default()
             .plugin(tauri_plugin_dialog::init())
             .plugin(tauri_plugin_notification::init())
-            // Registers the `codeguard://` scheme declared in
+            // Registers the `aegis://` scheme declared in
             // `tauri.mobile.conf.json`, so scanning the pairing QR opens the app.
             .plugin(tauri_plugin_deep_link::init())
             .setup(|app| {
@@ -206,7 +206,7 @@ mod mobile {
                 Ok(())
             })
             .build(tauri::generate_context!())
-            .expect("error while building the CodeGuard AI companion")
+            .expect("error while building the Aegis companion")
             .run(|_app_handle, _event| {});
     }
 }
