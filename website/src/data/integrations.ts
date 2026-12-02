@@ -360,10 +360,10 @@ export const vibeCards = [
  * about a binary someone is about to run.
  */
 export const checksums: Record<string, string> = {
-  "Aegis-1.0.0-win-x64.exe": "85a7b31a8257fd060076094e88e8b5657baab430e89158f0226c104ada6695cf",
-  "Aegis-1.0.0-win-x64.msi": "b10c021a4b7bd694ebda1000b9e57ec23abd935785642ed5752f5363ab702ffb",
-  "Aegis-1.0.0-aarch64.dmg": "b425c7b0cff11e574ebaa31d83b7a60c4a69a8ab519a4cabf61866b1fa0df45f",
-  "Aegis-1.0.0-x64.dmg": "291917bce428d130c9b03f9e0347adbfdd02adc8399fb18faace4431d1c4c07b",
-  "Aegis-1.0.0-x86_64.AppImage": "4a8409fca98f8cb231a664d88675c010a108b020816afdb528d8f8aa2218f975",
-  "Aegis-1.0.0-amd64.deb": "6d7552c1309a9778a197b3719a8061add7593f0bf1473c208a3bf5ef1bdea3e3",
+  "Aegis-1.0.0-win-x64.exe": "d662932be370af62581627c76d8843ea32f91e8c13be17994776fb0fc4a0efda",
+  "Aegis-1.0.0-win-x64.msi": "816a14ef27743594d16b1cb1b8d6af71bde4a30e3b50b761c5cd2eb0cf25a0e0",
+  "Aegis-1.0.0-aarch64.dmg": "75047cfb2c54b85a8ddbf01b20839a35ca93f22c1276d8760843c7805e4b6aa2",
+  "Aegis-1.0.0-x64.dmg": "90fe87c658a49625769ad40662b74c19dba5f960055af5708cfdbeb866d09258",
+  "Aegis-1.0.0-x86_64.AppImage": "c9f8c28391e8bc28225ceae4c4952b72114c25818cca336ac3271832e6478e2e",
+  "Aegis-1.0.0-amd64.deb": "cf11ef5811f24dfcf92734c3296feb466e4179598ea9a3a693f436aeacc3cd27",
 };

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowUpRight, Check, ChevronDown, Laptop, Monitor, Smartphone, Tablet, Terminal } from "lucide-react";
-import { installerHref, installers, release } from "../../data/integrations";
+import { checksums, installerHref, installers, release } from "../../data/integrations";
 import type { OsId } from "../../lib/os";
 
 const OS_ICON: Record<OsId, typeof Monitor> = {
@@ -47,6 +47,9 @@ export default function DownloadMatrix() {
             const store = STORE_URL[item.id];
             const href = store ?? installerHref(item);
             const open = checksumFor === item.id;
+            // `checksums` is the manifest the release published; an item-level
+            // `sha256` wins if one is ever set for a single build.
+            const digest = item.sha256 ?? checksums[item.filename];
 
             return (
               <article
@@ -110,12 +113,12 @@ export default function DownloadMatrix() {
                     {open && (
                       <div className="mt-2 rounded border border-hair bg-carbon-2 p-2">
                         <p className="break-all font-mono text-[9.5px] text-chalk">{item.filename}</p>
-                        {item.sha256 ? (
+                        {digest ? (
                           <>
                             <p className="mt-1.5 font-mono text-[8.5px] uppercase tracking-[0.1em] text-ash">
                               sha-256 of this build
                             </p>
-                            <p className="break-all font-mono text-[9px] text-lime">{item.sha256}</p>
+                            <p className="break-all font-mono text-[9px] text-lime">{digest}</p>
                           </>
                         ) : (
                           <p className="mt-1 font-mono text-[9px] text-ash">
