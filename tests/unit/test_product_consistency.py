@@ -235,6 +235,33 @@ def test_navbar_wordmark_is_just_aegis() -> None:
 
 
 # --------------------------------------------------------------------------- 4
+def npm_argv(*args: str) -> list[str]:
+    """argv for an npm command, without a shell on either platform.
+
+    Two traps live here. `shell=True` with a *list* passes only `args[0]` to
+    `sh -c` on POSIX, so `["npm", "run", "build"]` ran bare `npm` and exited 1 —
+    a failure that never reproduces on Windows, where the list is joined into one
+    command line. And `shell=True` with a string is command injection by
+    construction; this project's own scanner flags it as critical.
+
+    So: no shell. On Windows npm is `npm.cmd`, which only `cmd.exe` can execute,
+    hence the explicit wrapper; elsewhere npm is a real executable.
+    """
+    if os.name == "nt":
+        return ["cmd", "/c", "npm", *args]
+    return [shutil.which("npm") or "npm", *args]
+
+
+def run_npm(*args: str, cwd: Path, timeout: int = 300) -> subprocess.CompletedProcess[str]:
+    """Run npm, failing the test with the tail of its output rather than a bare code."""
+    argv = npm_argv(*args)
+    result = subprocess.run(argv, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+    if result.returncode != 0:
+        tail = "\n".join((result.stdout + result.stderr).strip().splitlines()[-20:])
+        pytest.fail(f"`{' '.join(argv)}` exited {result.returncode} in {cwd}:\n{tail}")
+    return result
+
+
 def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -254,9 +281,7 @@ def test_rendered_site_matches_the_spec() -> None:
     # Rebuild unless explicitly skipped: a stale dist is precisely the drift this
     # test exists to catch, and it once hid a missing favicon link.
     if os.environ.get("AEGIS_SKIP_SITE_BUILD") != "1":
-        subprocess.run(
-            ["npm", "run", "build"], cwd=website, check=True, shell=True, timeout=300
-        )
+        run_npm("run", "build", cwd=website)
 
     handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(website / "dist"))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", _free_port()), handler)
