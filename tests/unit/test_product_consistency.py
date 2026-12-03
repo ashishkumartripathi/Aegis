@@ -128,13 +128,20 @@ def test_checksum_map_matches_the_published_manifest() -> None:
         published[name.strip()] = digest.strip()
 
     expected = {f"Aegis-{VERSION}-{suffix}" for suffix, _, _ in ARTIFACTS}
-    assert set(published) == expected, f"manifest covers {sorted(published)}"
 
     site = _read(SITE_DATA)
     start = site.index("export const checksums: Record<string, string> = {")
     block = site[start : site.index("};", start)]
     shown = dict(re.findall(r'"([^"]+)":\s*"([0-9a-f]{64})"', block))
 
+    if not published:
+        # A bump empties both files because digests cannot exist before the
+        # assets do. Half-synced is not allowed: a card showing a digest with no
+        # published manifest is exactly the lie this test exists to catch.
+        assert shown == {}, f"cards claim digests but no manifest is published: {sorted(shown)}"
+        pytest.skip(f"v{VERSION} digests not synced yet; run the post-release sync")
+
+    assert set(published) == expected, f"manifest covers {sorted(published)}"
     assert set(shown) == expected, f"card digests cover {sorted(shown)}"
     for name, digest in shown.items():
         assert digest == published[name], f"{name} digest does not match the release"

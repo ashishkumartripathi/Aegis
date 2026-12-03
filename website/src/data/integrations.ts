@@ -118,7 +118,7 @@ export interface Installer {
  * version bump is a single edit.
  */
 export const RELEASE_BASE =
-  "https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.1";
+  "https://github.com/ashishkumartripathi/Aegis/releases/download/v1.0.2";
 
 /** Where a download card should point: store page, release asset, or local file. */
 export function installerHref(item: Installer): string {
@@ -126,12 +126,12 @@ export function installerHref(item: Installer): string {
 }
 
 export const release = {
-  version: "v1.0.1",
+  version: "v1.0.2",
   channel: "stable",
   date: "December 2026",
   /** Multi-platform manifest attached to the same release. */
   checksumsUrl: `${RELEASE_BASE}/SHA256SUMS`,
-  releaseUrl: "https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.1",
+  releaseUrl: "https://github.com/ashishkumartripathi/Aegis/releases/tag/v1.0.2",
 };
 
 export const installers: Installer[] = [
@@ -141,8 +141,8 @@ export const installers: Installer[] = [
     arch: "10 / 11 · x64",
     formats: [".exe", ".msi"],
     size: "41.4 / 42.1 MB",
-    filename: "Aegis-1.0.1-win-x64.exe",
-    url: `${RELEASE_BASE}/Aegis-1.0.1-win-x64.exe`,
+    filename: "Aegis-1.0.2-win-x64.exe",
+    url: `${RELEASE_BASE}/Aegis-1.0.2-win-x64.exe`,
     cta: "Download for Windows",
     status: "shipped",
     features: ["System Tray Guardian", "Offline folder audits", "Native keychain vault"],
@@ -153,8 +153,8 @@ export const installers: Installer[] = [
     arch: "Apple Silicon · Intel build attached",
     formats: [".dmg"],
     size: "36.5 / 34.9 MB",
-    filename: "Aegis-1.0.1-aarch64.dmg",
-    url: `${RELEASE_BASE}/Aegis-1.0.1-aarch64.dmg`,
+    filename: "Aegis-1.0.2-aarch64.dmg",
+    url: `${RELEASE_BASE}/Aegis-1.0.2-aarch64.dmg`,
     cta: "Download for macOS",
     status: "shipped",
     features: ["Native arm64 + x64 dmg", "Keychain integration", "Menu bar guardian"],
@@ -165,8 +165,8 @@ export const installers: Installer[] = [
     arch: "Ubuntu · Debian · Fedora · Arch",
     formats: [".AppImage", ".deb"],
     size: "133.5 / 55.0 MB",
-    filename: "Aegis-1.0.1-x86_64.AppImage",
-    url: `${RELEASE_BASE}/Aegis-1.0.1-x86_64.AppImage`,
+    filename: "Aegis-1.0.2-x86_64.AppImage",
+    url: `${RELEASE_BASE}/Aegis-1.0.2-x86_64.AppImage`,
     cta: "Download for Linux",
     status: "shipped",
     features: ["AppImage + .deb", "systemd socket", "Headless MCP server"],
@@ -367,25 +367,12 @@ export const vibeCards = [
 ] as const;
 
 /**
- * SHA-256 of every published asset, keyed by exact filename. Byte-identical to
- * the release's `SHA256SUMS` manifest, so a mismatch here means the site is
- * lying about a binary someone is about to run.
+ * SHA-256 of every published asset, keyed by exact filename. Must equal the
+ * release's `SHA256SUMS` byte for byte.
  *
- * Empty until the v1.0.1 release publishes and its manifest is synced. Shipping
- * a v1.0.0 digest under a v1.0.1 filename would be worse than showing no digest:
- * the card would assert a hash that nobody can reproduce from the download.
+ * Emptied when the version is bumped and refilled by the post-release sync:
+ * digests cannot exist before the assets do, and a stale digest under a new
+ * filename asserts a hash nobody can reproduce. While empty, the download cards
+ * say "listed in SHA256SUMS" instead of showing a number.
  */
-export const checksums: Record<string, string> = {
-  "Aegis-1.0.1-aarch64.dmg":
-    "ac32f0cb0724b3e01925166414e16a779680a8ba54a946acd21a31f4b49aca9c",
-  "Aegis-1.0.1-amd64.deb":
-    "fd1294aa78ec28eb9119efbeade0bafefb4cf04a6b072087fe9a7fc66af66374",
-  "Aegis-1.0.1-win-x64.exe":
-    "1b7cce440bf71716af0b632effa2ccaf49541bf31b50c88ac391221a0c034b91",
-  "Aegis-1.0.1-win-x64.msi":
-    "8149ee2cafddc609f9f76610804dd5a19763b852396afc3957a5dbd0f4d4a5c9",
-  "Aegis-1.0.1-x64.dmg":
-    "e03a12a19dc0c16aab5d9899e0458a519613de66ce9d5f0a810ce9b81ccc27cc",
-  "Aegis-1.0.1-x86_64.AppImage":
-    "e44406181d26a0f35d064cc4bcf8351ddfef30915aedc7f84a9ece3d45c29f8d",
-};
+export const checksums: Record<string, string> = {};
