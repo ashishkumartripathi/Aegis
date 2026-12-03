@@ -375,4 +375,11 @@ export const vibeCards = [
  * filename asserts a hash nobody can reproduce. While empty, the download cards
  * say "listed in SHA256SUMS" instead of showing a number.
  */
-export const checksums: Record<string, string> = {};
+export const checksums: Record<string, string> = {
+  "Aegis-1.0.2-aarch64.dmg": "08e3c49723254a7cb63f5e1115fb54030fb638d5bfa41d897452b8832cc70450",
+  "Aegis-1.0.2-amd64.deb": "47ef6de22c65e23d10439eaa2ca050e23110eb3842bd912600496a3e48eb96ae",
+  "Aegis-1.0.2-win-x64.exe": "9c247d7458e845f437848004f858d2db9286ed1e8da7aecdfe49a1819f0f75fe",
+  "Aegis-1.0.2-win-x64.msi": "8b84b070739dbc94554bf29c7f9985af8fbf1c5c00d20b31c0d3d7470c9ace16",
+  "Aegis-1.0.2-x64.dmg": "29def02a22c7630e294160c96e60d235f872294a8225e742ee01529a5e3b6d25",
+  "Aegis-1.0.2-x86_64.AppImage": "c987c17ff381296cb3f2f4a2ec2e27c0a71d23ed19fcfe300f0d6a9ab2466613",
+};
