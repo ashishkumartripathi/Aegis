@@ -24,7 +24,6 @@ from backend.analysis.custom_ast_rules import analyze_source
 from backend.analysis.gitleaks_runner import scan_text_for_secret_findings
 from backend.ingestion.discovery import EXCLUDED_DIR_NAMES, ensure_within_root
 from backend.ingestion.parser import read_source
-from backend.remediation.patch_generator import PatchApplyError, apply_unified_diff
 
 MAX_COPY_BYTES = 200 * 1024 * 1024
 TEST_TIMEOUT_SECONDS = 180
@@ -124,24 +123,65 @@ def _find_tests(root: Path) -> list[Path]:
     return hits
 
 
+PYTEST_ARGS: tuple[str, ...] = ("-q", "--no-header", "-p", "no:cacheprovider")
+
+
+def _workspace_interpreter(workspace: Path) -> Path | None:
+    """The project's own interpreter, which owns the project's test dependencies.
+
+    Checked first in every mode: a repository that pins pytest belongs in its own
+    environment, not in whatever happens to be on the host PATH.
+    """
+    for venv in (".venv", "venv"):
+        for relative in (("Scripts", "python.exe"), ("bin", "python")):
+            candidate = workspace.joinpath(venv, *relative)
+            if candidate.is_file():
+                return candidate
+    return None
+
+
+def pytest_command(workspace: Path) -> list[str] | None:
+    """Build the pytest argv, or ``None`` when no usable interpreter exists.
+
+    Inside the packaged desktop app ``sys.executable`` is ``aegis-engine.exe``: a
+    PyInstaller build of this project's own Typer CLI. ``[sys.executable, "-m",
+    "pytest"]`` therefore passes ``-m`` to that CLI, which has no such option,
+    exits 2, and made every validated patch look like a test failure. Only the
+    unfrozen process is known to be a real Python interpreter.
+    """
+    interpreter = _workspace_interpreter(workspace)
+    if interpreter is not None:
+        return [str(interpreter), "-m", "pytest", *PYTEST_ARGS]
+
+    if not getattr(sys, "frozen", False):
+        return [sys.executable, "-m", "pytest", *PYTEST_ARGS]
+
+    pytest_bin = shutil.which("pytest")
+    if pytest_bin:
+        return [pytest_bin, *PYTEST_ARGS]
+
+    python_bin = shutil.which("python") or shutil.which("python3")
+    if python_bin:
+        return [python_bin, "-m", "pytest", *PYTEST_ARGS]
+
+    return None
+
+
 def _run_pytest(workspace: Path, timeout: float) -> tuple[bool | None, str]:
     tests = _find_tests(workspace)
     if not tests:
         return None, "no test files discovered in the target project; test step skipped"
 
+    command = pytest_command(workspace)
+    if command is None:
+        # Not a patch failure: this host simply has no interpreter to run the
+        # suite with, so the step is skipped and said so out loud.
+        return None, "pytest interpreter not found in workspace or PATH"
+    command.append(str(workspace))
+
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONPATH"] = str(workspace) + os.pathsep + env.get("PYTHONPATH", "")
-    command = [
-        sys.executable,
-        "-m",
-        "pytest",
-        "-q",
-        "--no-header",
-        "-p",
-        "no:cacheprovider",
-        str(workspace),
-    ]
     try:
         completed = subprocess.run(  # noqa: S603 - explicit argv, shell=False
             command,
@@ -219,6 +259,12 @@ def validate_patch(
         )
 
     # 2. Apply diff in memory -------------------------------------------
+    # Imported here rather than at module scope: `backend.remediation.manager`
+    # imports `validate_patch` from this module, so a top-level import of the
+    # remediation package closed the cycle and broke any code that imported
+    # `backend.sandbox.validator` first.
+    from backend.remediation.patch_generator import PatchApplyError, apply_unified_diff
+
     try:
         patched = apply_unified_diff(original, unified_diff)
     except PatchApplyError as exc:
