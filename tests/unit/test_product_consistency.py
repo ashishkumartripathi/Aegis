@@ -262,6 +262,18 @@ def run_npm(*args: str, cwd: Path, timeout: int = 300) -> subprocess.CompletedPr
     return result
 
 
+def _browser_tools_missing(reason: str) -> None:
+    """Skip locally, fail in CI.
+
+    A skip is honest on a laptop without Node. In CI it means the rendered-copy
+    guard quietly stopped guarding while the build stayed green — the failure
+    mode this test exists to prevent, so it must be loud there.
+    """
+    if os.environ.get("CI"):
+        pytest.fail(f"rendered-copy check cannot run in CI: {reason}")
+    pytest.skip(reason)
+
+
 def _free_port() -> int:
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -274,9 +286,9 @@ def test_rendered_site_matches_the_spec() -> None:
     node = shutil.which("node")
     website = REPO_ROOT / "website"
     if node is None:
-        pytest.skip("node is not on PATH")
+        _browser_tools_missing("node is not on PATH")
     if not (website / "node_modules" / "playwright").exists():
-        pytest.skip("website/node_modules/playwright is not installed (run `npm ci` in website/)")
+        _browser_tools_missing("website/node_modules/playwright is missing (run `npm ci` in website/)")
 
     # Rebuild unless explicitly skipped: a stale dist is precisely the drift this
     # test exists to catch, and it once hid a missing favicon link.
@@ -303,6 +315,17 @@ def test_rendered_site_matches_the_spec() -> None:
 
     assert completed.returncode == 0, completed.stderr[-2000:]
     report = json.loads(completed.stdout)
+
+    # Leave proof on the run page: a green tick alone cannot show that the
+    # browser step actually executed and what it saw.
+    summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary_path:
+        with open(summary_path, "a", encoding="utf-8") as handle:
+            handle.write(
+                f"- rendered copy: {len(report.get('cards', []))} cards, "
+                f"{len(report.get('consoleErrors', []))} console errors, "
+                f"wordmark `{(report.get('navLines') or ['?'])[0]}`\n"
+            )
 
     assert report["consoleErrors"] == [], report["consoleErrors"]
     assert report["emptyAnchors"] == 0
